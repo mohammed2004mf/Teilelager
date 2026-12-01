@@ -125,7 +125,7 @@ flowchart TB
 ## 4 Konsequenzen
 
 **Positiv**
-- Q-03 ist durch atomare Datenbankfunktionen gesichert.
+- Bei Verkauf und Zugang verrechnet PostgreSQL die Menge mit dem aktuellen Bestand. Beim Wegnehmen übermittelt der Client einen absoluten Zielwert. Zwei Geräte können dadurch dieselbe Entnahme überschreiben ([TC-01](../testing/akzeptanztests.md#tc-01)).
 - Q-01 und Q-02: Eigene Buchungen erscheinen sofort, Suche und Filter laufen ohne Server-Anfrage.
 - Kein eigener Server: geringer Betriebsaufwand und keine laufenden Kosten.
 - Die Schnittstelle `Backend` erlaubt den Demo-Modus ohne Datenbank und erleichtert Tests (Q-09).

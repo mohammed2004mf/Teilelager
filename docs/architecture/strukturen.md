@@ -131,14 +131,14 @@ Kritisch ist die gleichzeitige Buchung von zwei Geräten auf dasselbe Teil (Q-03
 
 Erwartet wäre ein Bestand von 7; der Verkauf von Gerät A wäre verloren.
 
-**Umsetzung in Teilelager:** Die Clients berechnen den Bestand nicht selbst. Die Datenbankfunktion `buchen` ändert ihn mit `update teile set bestand = bestand + delta`. PostgreSQL sperrt dabei die Zeile des Teils (Zeilen-Lock); die zweite Buchung wartet, bis die erste abgeschlossen ist, und rechnet dann mit dem aktuellen Wert:
+**Umsetzung in Teilelager:** Bei Verkauf und Zugang senden die Clients die Menge. Die Datenbankfunktion `buchen` ändert ihn mit `update teile set bestand = bestand + delta`. PostgreSQL sperrt dabei die Zeile des Teils (Zeilen-Lock); die zweite Buchung wartet, bis die erste abgeschlossen ist, und rechnet dann mit dem aktuellen Wert:
 
 | Schritt | Gerät A (Verkauf 2 Stück) | Gerät B (Verkauf 1 Stück) | Bestand |
 |---|---|---|---|
 | 1 | `buchen`: sperrt die Zeile, setzt 10 − 2 | wartet auf die Sperre | 8 |
 | 2 | gibt die Sperre frei | `buchen`: sperrt die Zeile, setzt 8 − 1 | 7 |
 
-`korrigieren` liest den alten Bestand mit `select … for update` und sperrt die Zeile damit ebenfalls. `stornieren` sperrt die zurückzunehmende Buchung mit `for update`, damit sie nicht zweimal rückgängig gemacht wird. Die Zugriffsregeln verbieten, den Bestand direkt zu schreiben.
+`korrigieren` liest den alten Bestand mit `select … for update` und sperrt die Zeile damit ebenfalls. Bei „Wegnehmen“ berechnet der Client aber vorab einen Zielwert. Zwei Geräte mit Bestand 10 können beide 9 senden und damit eine Entnahme verlieren. `stornieren` sperrt die zurückzunehmende Buchung mit `for update`, damit sie nicht zweimal rückgängig gemacht wird. Die Zugriffsregeln verbieten, den Bestand direkt zu schreiben.
 
 **Deadlocks:** `buchen` und `korrigieren` sperren nur die Zeile eines Teils. `stornieren` sperrt erst die Buchung und dann das Teil; keine andere Funktion hält dabei eine Buchung gesperrt, die sie anschließend braucht. Ein zirkuläres Warten zwischen den Funktionen ist damit nicht zu erwarten. Sollte es dennoch auftreten, erkennt PostgreSQL den Deadlock und bricht eine der Transaktionen ab.
 

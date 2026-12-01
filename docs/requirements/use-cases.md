@@ -1,31 +1,16 @@
 # Use Cases
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 25.11.2026 (Entwurf, noch zu prüfen)
+**Stand:** 01.12.2026 (Abläufe bestätigt, Häufigkeiten geschätzt)
 **Akteur:** Inhaber (Rolle `R-01`, siehe `stakeholder.md`)
 
 Die Use Cases beschreiben zentrale Abläufe des Systems in der Vorlage aus dem Kurs: Name/ID, Akteure, Auslöser, Vorbedingungen, Nachbedingungen, Hauptszenario, Alternativen und Priorität/Häufigkeit. Sie bauen auf den User Stories in `user-stories.md` auf. Alternativszenarien sind nach dem Schritt nummeriert, an dem sie abweichen (zum Beispiel 3a).
 
 ## 1 Use-Case-Diagramm
 
-```mermaid
-flowchart LR
-    I(["Inhaber"])
-    subgraph S["Teilelager"]
-        UC1(["UC-01 Verkauf erfassen"])
-        UC2(["UC-02 Verkauf rückgängig machen"])
-        UC3(["UC-03 Lieferung eintragen"])
-        UC4(["UC-04 Bestand korrigieren"])
-        UC5(["UC-05 Neues Teil anlegen"])
-        UC6(["UC-06 Verkäufe auswerten"])
-    end
-    I --- UC1
-    I --- UC2
-    I --- UC3
-    I --- UC4
-    I --- UC5
-    I --- UC6
-```
+![Inhaber und sechs Anwendungsfälle im Teilelager](diagramme/anwendungsfaelle.svg)
+
+[PlantUML-Quelle](diagramme/anwendungsfaelle.puml)
 
 ## 2 Übersicht
 
@@ -68,7 +53,7 @@ Die Angabe zur Häufigkeit ist eine Annahme und noch mit dem Auftraggeber zu bes
   - 5a1 Der Inhaber wählt „Trotzdem verkaufen“: Der Ablauf geht mit Schritt 6 weiter, der Bestand wird negativ und als „Im Minus“ hervorgehoben.
   - 5a2 Der Inhaber bricht ab: Es wird nichts gebucht.
 - 6a Das Speichern schlägt fehl: Das System zeigt eine Fehlermeldung, es wird nichts gebucht.
-- *Variante:* Der Verkauf kann auch direkt in der Lagerliste über „−“ eingetragen werden. Die Schritte ab 5 sind identisch.
+- *Variante:* Der Verkauf kann auch direkt in der Lagerliste über „−“ eingetragen werden. Auch dort gilt die Mengenprüfung. Offene Abweichung: Die Schnellbuchung wandelt 0 in 1 um (TC-02).
 
 ---
 
@@ -80,7 +65,7 @@ Die Angabe zur Häufigkeit ist eine Annahme und noch mit dem Auftraggeber zu bes
 | Akteure | Inhaber |
 | Auslöser | Der Inhaber hat einen Verkauf falsch eingetragen. |
 | Vorbedingungen | Der Verkauf existiert und wurde noch nicht rückgängig gemacht. |
-| Nachbedingungen | Der Verkauf ist als rückgängig gekennzeichnet, eine Gegenbuchung ist angelegt und der Bestand ist wieder um die verkaufte Menge erhöht. Der ursprüngliche Verkauf wird nicht gelöscht. |
+| Nachbedingungen | Der Verkauf ist als rückgängig gekennzeichnet, eine Gegenbuchung ist angelegt und bei einem vorhandenen Teil ist der Bestand wieder um die verkaufte Menge erhöht. Der ursprüngliche Verkauf wird nicht gelöscht. |
 | Priorität / Häufigkeit | Mittel / selten (Annahme) |
 
 **Hauptszenario**
@@ -96,6 +81,7 @@ Die Angabe zur Häufigkeit ist eine Annahme und noch mit dem Auftraggeber zu bes
 - 5a Der Inhaber bricht ab: Es ändert sich nichts.
 - 6a Der Verkauf wurde schon rückgängig gemacht: Das System meldet einen Fehler und ändert nichts.
 - 6b Das Speichern schlägt fehl: Das System zeigt eine Fehlermeldung, der Bestand bleibt unverändert.
+- 6c Das Teil wurde inzwischen gelöscht: Original und Gegenbuchung bleiben verknüpft. Es wird kein Teil neu angelegt und kein Bestand geändert.
 
 ---
 
@@ -173,7 +159,7 @@ Die Angabe zur Häufigkeit ist eine Annahme und noch mit dem Auftraggeber zu bes
 **Alternativen**
 - 1a Es ist noch keine Kategorie vorhanden: Das System weist darauf hin, zuerst eine Kategorie anzulegen, und verweist auf die Kategorien.
 - 5a Die Bezeichnung ist leer: Das System bildet den Namen aus der Kategorie und den wichtigsten Angaben (zum Beispiel Reifengröße, Viskosität und Gebinde oder Artikelnummer) und speichert das Teil.
-- 5b Ein gleiches Teil existiert schon: Das System warnt.
+- 5b Das System erkennt ein Duplikat nach US-01 (etwa Artikelnummer AB-123 und ab123). Bei „Abbrechen“ bleibt das Formular offen, bei „Trotzdem neu anlegen“ geht der Ablauf mit dem Speichern weiter.
 - *Variante:* Mit „Speichern und nächstes Teil“ legt der Inhaber mehrere Teile hintereinander an.
 
 ---
@@ -200,5 +186,5 @@ Die Angabe zur Häufigkeit ist eine Annahme und noch mit dem Auftraggeber zu bes
 ---
 
 ## Offene Punkte (vom Nutzer zu klären)
-- Stimmen die Abläufe mit der Arbeit in der Werkstatt überein, und sind die Häufigkeiten realistisch?
+- Sind die geschätzten Häufigkeiten realistisch?
 - Fehlen wichtige Abläufe (zum Beispiel Kategorien verwalten oder Teil suchen), die als eigener Use Case beschrieben werden sollen?

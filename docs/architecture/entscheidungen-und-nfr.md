@@ -50,7 +50,7 @@ Die Projektaufgabe fragt: Welche Architekturentscheidung unterstützt welche nic
 | Trade-off | Entscheidung | Abwägung |
 |---|---|---|
 | Usability gegen Sicherheit | ADR-006 | NFR-03 wird gestärkt, NFR-08 geschwächt. Der Auftraggeber hat die Bedienbarkeit bewusst vorgezogen. |
-| Integrität gegen Testbarkeit | ADR-003 | NFR-06 (Must) wird gesichert, NFR-09 erschwert. Die Integrität hat Vorrang, weil ein falscher Bestand die Vision verfehlt. |
+| Integrität gegen Testbarkeit | ADR-003 | ADR-003 unterstützt NFR-06 (Must) bei Zugang und Verkauf. Beim Wegnehmen bleibt ein Nebenläufigkeitsfehler offen (TC-01). Die SQL-Logik erhöht den Testaufwand für NFR-09. Die Integrität hat Vorrang, weil ein falscher Bestand die Vision verfehlt. |
 | Kosten gegen Verfügbarkeit | ADR-002 | Keine laufenden Kosten (RB-02), dafür geringere Erreichbarkeit (NFR-07, Could). |
 
 ## 4 Abdeckung

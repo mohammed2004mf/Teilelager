@@ -18,7 +18,7 @@
 Variante 3. Begründung: Die Integrität wird an einer einzigen Stelle durchgesetzt. PostgreSQL sperrt die Zeile des Teils während der Buchung (`update … set bestand = bestand + delta`, bei Korrekturen `select … for update`); gleichzeitige Buchungen werden nacheinander ausgeführt. Die Clients brauchen keine eigene Konfliktbehandlung, und die Funktion liefert den neuen Bestand gleich zurück (Q-01).
 
 ## Konsequenzen
-- \+ Keine verlorenen Buchungen, unabhängig von der Zahl der Geräte.
+- \+ Verkäufe und Zugänge verrechnet die Datenbank relativ zum aktuellen Bestand. Beim Wegnehmen berechnet der Client den Zielwert vor der Sperre. Zwei Entnahmen können sich überschreiben ([TC-01](../../testing/akzeptanztests.md#tc-01)).
 - \+ Regeln wie „Menge größer als 0“ und „ein Verkauf nur einmal rückgängig“ gelten für jeden Aufruf.
 - \+ Eine Anfrage pro Buchung; der neue Bestand kommt mit der Antwort.
 - − Geschäftslogik liegt teilweise in SQL und ist schwerer automatisiert zu testen als TypeScript.
