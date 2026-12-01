@@ -1,0 +1,96 @@
+@startuml klassendiagramm-fachklassen
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide empty methods
+title Klassendiagramm Teilelager – Fachklassen (src/types.ts)
+
+class Kategorie <<entity>> {
+  +id: number {readOnly}
+  +name: string
+  +vorlage: Vorlage
+  +sortierung: number
+}
+
+class Teil <<entity>> {
+  +id: number {readOnly}
+  +kategorie_id: number
+  +bezeichnung: string
+  +marke: string [0..1]
+  +artikelnummer: string [0..1]
+  +ean: string [0..1]
+  +lieferant: string [0..1]
+  +lagerort: string [0..1]
+  +fahrzeuge: string [0..1]
+  +einheit: Stück|Packung = Stück
+  +bestand: number {readOnly}
+  .. Öl / Flüssigkeit ..
+  +viskositaet: string [0..1]
+  +freigabe: string [0..1]
+  +gebinde: string [0..1]
+  .. Filter ..
+  +hersteller: string [0..1]
+  .. Reifen ..
+  +breite: number [0..1]
+  +hoehe: number [0..1]
+  +zoll: string [0..1]
+  +reifen_index: string [0..1]
+  +saison: Saison [0..1]
+  +dot: string [0..1]
+  ..
+  +erstellt_am: string {readOnly}
+  +geaendert_am: string {readOnly}
+}
+
+class Buchung <<entity>> {
+  +id: number {readOnly}
+  +teil_id: number [0..1]
+  +teil_bezeichnung: string
+  +kategorie_name: string [0..1]
+  +art: BuchungsArt
+  +menge: number
+  +bestand_nachher: number [0..1]
+  +person: string
+  +notiz: string [0..1]
+  +storniert: boolean = false
+  +storno_von: number [0..1]
+  +erstellt_am: string {readOnly}
+}
+
+enum Vorlage <<enumeration>> {
+  standard
+  oel
+  filter
+  reifen
+}
+enum BuchungsArt <<enumeration>> {
+  zugang
+  verkauf
+  korrektur
+  storno
+}
+enum Saison <<enumeration>> {
+  Sommer
+  Winter
+  Ganzjahr
+}
+
+Kategorie "1" -- "0..*" Teil : ordnet ein >
+Teil "0..1" -- "0..*" Buchung : verändert Bestand <
+Buchung "0..1" -- "0..1" Buchung : storniert >
+
+Kategorie ..> Vorlage
+Teil ..> Saison
+Buchung ..> BuchungsArt
+
+note right of Teil
+  bestand ändert sich nur über
+  Buchungen (Datenbankfunktionen
+  buchen, korrigieren, stornieren)
+end note
+note bottom of Buchung
+  Rolle storno_von: die Gegenbuchung
+  verweist auf die stornierte Buchung
+end note
+@enduml
