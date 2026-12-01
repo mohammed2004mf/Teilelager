@@ -1,0 +1,59 @@
+@startuml sequenz-uc02-verkauf-rueckgaengig
+!pragma teoz true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign left
+hide footbox
+mainframe sd Verkauf rückgängig machen (UC-02)
+
+actor ":Inhaber" as I
+participant ":VerkaufView" as V
+participant ":buchung" as B
+participant ":modal" as M
+participant ":toast" as T
+participant ":Store" as S
+participant ":SupabaseBackend" as BE
+database ":PostgreSQL\n(Supabase)" as DB
+
+I -> V : Zeitraum wählen
+V -> BE : buchungen(nur aktive Verkäufe im Zeitraum)
+BE --> V : verkaeufe
+V -> V : Liste „Einzelne Verkäufe“ anzeigen
+I -> V : „Rückgängig“ bei einem Verkauf v
+V -> B : stornierenMitMeldung(v)
+activate B
+B -> M : frage("Buchung rückgängig machen?", ja: "Rückgängig machen")
+M -> I : Rückfrage anzeigen
+I -> M : Antwort
+M --> B : ok
+
+alt ok = false (Inhaber bricht ab)
+  B --> V : (nichts geändert)
+else ok = true
+  B -> BE : stornieren(v.id)
+  BE -> DB : POST /rest/v1/rpc/stornieren
+  activate DB
+  DB -> DB : select Buchung v for update\n(sperrt die Buchung)
+  alt Fehler (v schon rückgängig gemacht, selbst ein Storno oder keine Verbindung)
+    DB --> BE : Fehler, z. B. „Diese Buchung wurde schon rückgängig gemacht“
+    BE --> B : Fehler (Exception)
+    B -> T : toast(fehlerText, fehler)
+    B --> V
+  else v ist aktiv
+    opt Teil noch vorhanden
+      DB -> DB : update teile set bestand = bestand − v.menge\n(v.menge ist negativ, der Bestand steigt)
+    end
+    DB -> DB : update buchungen set storniert = true (v)
+    DB -> DB : insert Gegenbuchung (art = storno, storno_von = v.id)
+    DB --> BE : Gegenbuchung s
+    deactivate DB
+    BE --> B : s
+    B -> S : uebernehmeBuchung(s)
+    B -> T : toast("Rückgängig gemacht.")
+    B --> V
+  end
+end
+deactivate B
+V -> BE : buchungen(nur aktive Verkäufe im Zeitraum)
+BE --> V : verkaeufe (nach Erfolg ohne v)
+@enduml

@@ -1,7 +1,7 @@
 # Nichtfunktionale Anforderungen
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 25.11.2026 (Entwurf, noch zu prüfen)
+**Stand:** 01.12.2026 (Zielwerte bestätigt, Erfüllung separat zu prüfen)
 
 Qualitätsanforderungen beschreiben, wie gut das System seine Funktionen erbringt. Sie sind hier messbar formuliert und nach den Qualitätsmerkmalen der ISO/IEC 25010 gegliedert, wie im Kurs vorgestellt. Jede Anforderung hat eine ID (`NFR-xx`), eine Prüfmethode und eine Begründung (Rationale). Die Priorität folgt in `priorisierung.md`.
 
@@ -56,7 +56,7 @@ Qualitätsanforderungen beschreiben, wie gut das System seine Funktionen erbring
 - Ein Verkauf oder Wegnehmen über den vorhandenen Bestand hinaus wird nur nach einer ausdrücklichen Bestätigung gebucht („Trotzdem verkaufen“ bzw. „Trotzdem wegnehmen“).
 - Ein Verkauf wird nur nach einer Bestätigung rückgängig gemacht.
 - Eine Menge kleiner oder gleich 0 wird in **100 %** der Fälle abgelehnt.
-**Prüfung:** Akzeptanztests zu US-10, US-11, US-12.
+**Prüfung:** Verkaufsseite, Bestandsseite und Schnellbuchung jeweils mit Menge 0 prüfen. Erwartet sind eine Rückmeldung und unveränderter Bestand. Die Schnellbuchung weicht derzeit ab (siehe [TC-02](../testing/akzeptanztests.md#tc-02)).
 **Rationale:** Fehleingaben sollen auffallen und sich korrigieren lassen, bevor der Bestand falsch wird.
 **Bezug:** US-05, US-10, US-11, US-12, UC-01, UC-02
 **Herkunft:** Programm
@@ -72,7 +72,7 @@ Qualitätsanforderungen beschreiben, wie gut das System seine Funktionen erbring
 ### NFR-06 Keine verlorenen Buchungen
 **Merkmal:** Zuverlässigkeit / Sicherheit – Integrität
 **Anforderung:** Der Bestand ändert sich ausschließlich über die Buchungsfunktionen der Datenbank (`buchen`, `korrigieren`, `stornieren`). Werden zwei Buchungen gleichzeitig von verschiedenen Geräten ausgelöst, entspricht der Endbestand in **100 %** der Fälle der Summe aller Buchungen.
-**Prüfung:** Automatisierter oder manueller Test mit zwei gleichzeitigen Buchungen auf dasselbe Teil; Endbestand mit der Summe vergleichen.
+**Prüfung:** Automatisierter oder manueller Test mit zwei gleichzeitigen Buchungen auf dasselbe Teil; Endbestand mit Anfangsbestand plus Summe der Änderungen vergleichen. Beim relativen Wegnehmen ist eine Abweichung bekannt (siehe [TC-01](../testing/akzeptanztests.md#tc-01)).
 **Rationale:** Ein falscher Bestand macht die Lagerübersicht wertlos.
 **Bezug:** US-05, US-06, US-10, US-12
 **Herkunft:** Programm

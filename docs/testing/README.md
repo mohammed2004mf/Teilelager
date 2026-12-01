@@ -2,7 +2,7 @@
 
 Ordner für die Testdokumentation des Teilelager-Programms. Die automatisierten Tests selbst liegen in `../../tests/`.
 
-Geplante Dokumente (Status: noch nicht erstellt):
+Die ersten vier [Akzeptanztests](akzeptanztests.md) sind beschrieben. Testkonzept und abschließender Testbericht stehen aus.
 
 | Datei | Inhalt |
 |---|---|

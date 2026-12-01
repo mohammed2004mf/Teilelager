@@ -12,7 +12,7 @@ Wie in der Vorlesung wird die Architektur mit drei UML-Diagrammen dokumentiert:
 | Verteilungsdiagramm | Knoten, Artefakte, Kommunikationspfade | Wo läuft welche Software? |
 | Paketdiagramm | Pakete und ihre Abhängigkeiten | Wie ist das Modell organisiert? |
 
-Die Diagramme sind mit PlantUML erstellt. Quelltexte (`.puml`) und erzeugte Bilder (`.svg`) liegen in `diagramme/`. Erzeugen mit: `java -jar plantuml.jar -tsvg docs/architecture/diagramme/*.puml`.
+Die Diagramme sind mit PlantUML erstellt. Quelltexte (`.puml`) und erzeugte Bilder (`.svg`) liegen in `diagramme/`. Im Kursworkspace aus dem Ordner `Teilelager` erzeugen: `java -jar ../tools/plantuml.jar -tsvg docs/architecture/diagramme/*.puml`.
 
 ## 1 Komponentendiagramm
 

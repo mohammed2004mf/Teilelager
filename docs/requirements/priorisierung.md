@@ -1,7 +1,7 @@
 # Priorisierung
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 25.11.2026 (Entwurf, noch zu prüfen)
+**Stand:** 01.12.2026 (Einstufungen bestätigt)
 
 Die Anforderungen werden nach der MoSCoW-Methode priorisiert. Jede Einstufung hat eine Begründung (Rationale). Maßstab ist der Nutzen für die Vision (`vision.md`): ein verlässlicher Überblick über das Lager und die Nachvollziehbarkeit der Verkäufe.
 
@@ -68,6 +68,3 @@ Die Priorität der Use Cases folgt den zugehörigen User Stories.
 |---|---|
 | Datensicherung | Der Auftraggeber verzichtet bewusst darauf (siehe RB-05 in `nichtfunktionale-anforderungen.md`). |
 | Anmeldung und Benutzerverwaltung | Das Programm wird nur vom Inhaber genutzt und auf Wunsch der Werkstatt ohne Anmeldung betrieben (siehe NFR-08). |
-
-## 5 Offene Punkte (vom Nutzer zu klären)
-- Stimmen die Einstufungen mit dem Nutzen für die Werkstatt überein? Die Einordnung beruht auf der Vision und dem vorhandenen Programm. Zum Beispiel kann der Auftraggeber Teile löschen (US-03) oder Verkaufsauswertungen (US-13) anders gewichten.

@@ -1,7 +1,7 @@
 # User Stories
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 25.11.2026 (Entwurf, noch zu prüfen)
+**Stand:** 01.12.2026 (Stories und Kriterien durchgesehen)
 **Rolle:** R-01 Inhaber (einzige Nutzerrolle, siehe `stakeholder.md`)
 
 Die Stories folgen der Vorlage *Als ROLLE möchte ich FUNKTION, um NUTZEN zu erreichen.* Der Nutzen ist die Begründung der Story. Jede Story hat eine ID (`US-xx`) und Akzeptanzkriterien, aus denen später die Akzeptanztests abgeleitet werden. Die Priorisierung folgt in `priorisierung.md`.
@@ -23,9 +23,9 @@ Als Inhaber möchte ich ein neues Teil mit seinen Angaben anlegen, um es im Lage
 
 Akzeptanzkriterien:
 - Ein Teil braucht eine Kategorie. Die Bezeichnung ist optional; bleibt sie leer, bildet das System den Namen aus der Kategorie und den wichtigsten Angaben (zum Beispiel „Reifen 165/65 R15 81T“).
-- Optional lassen sich Artikelnummer, Lieferant, Lagerort, passende Fahrzeuge und die Einheit (Stück oder Packung) erfassen.
-- Je nach Kategorie-Vorlage erscheinen zusätzliche Felder: Öl/Flüssigkeit (Viskosität, Freigabe, Gebinde), Filter (Hersteller), Reifen (Breite, Höhe, Zoll, Index, Saison, Marke, DOT).
-- Existiert ein gleiches Teil schon im Lager, erscheint eine Warnung.
+- Optional lassen sich Marke, Artikelnummer, Lieferant, Lagerort, passende Fahrzeuge und die Einheit (Stück oder Packung) erfassen.
+- Je nach Kategorie-Vorlage erscheinen zusätzliche Felder: Öl/Flüssigkeit (Viskosität, Freigabe, Gebinde), Filter (Hersteller), Reifen (Breite, Höhe, Zoll, Index, Saison, DOT).
+- Eine gleiche nichtleere Artikelnummer oder dieselbe Kombination aus Marke und Bezeichnung löst eine Warnung aus. Beim Vergleich entfallen Leerzeichen, Bindestriche, Punkte und Schrägstriche, Groß- und Kleinschreibung spielen keine Rolle. Der Inhaber kann abbrechen oder das neue Teil ausdrücklich anlegen.
 - Mit „Speichern und nächstes Teil“ lassen sich mehrere Teile hintereinander anlegen.
 
 ### US-02 Teil ändern
@@ -123,7 +123,8 @@ Als Inhaber möchte ich einen Verkauf rückgängig machen, um Fehleingaben zu ko
 Akzeptanzkriterien:
 - In der Verkaufsübersicht hat jeder Verkauf einen Knopf „Rückgängig“.
 - Vor dem Rückgängigmachen fragt das Programm nach einer Bestätigung.
-- Der Bestand wird dabei wieder um die verkaufte Menge erhöht und der Verkauf als rückgängig gemacht gekennzeichnet.
+- Bei einem vorhandenen Teil wird der Bestand wieder um die verkaufte Menge erhöht und der Verkauf als rückgängig gemacht gekennzeichnet.
+- Wurde das Teil bereits gelöscht, bleibt die Gegenbuchung dokumentiert und die Lagerliste unverändert.
 - Ein Verkauf lässt sich nur einmal rückgängig machen.
 
 ### US-13 Verkäufe auswerten
@@ -148,7 +149,3 @@ Als Inhaber möchte ich das Programm auf dem Handy bedienen und als App installi
 Akzeptanzkriterien:
 - Die Seiten sind auf kleinen Bildschirmen bedienbar (zum Beispiel erscheinen die Kategorien dort als Karten statt als Tabelle).
 - Das Programm lässt sich über den Browser als App installieren.
-
-## Offene Punkte (vom Nutzer zu klären)
-- Stimmen die Epics und Stories mit dem tatsächlichen Alltag in der Werkstatt überein, und fehlen Wünsche (zum Beispiel Nachbestellung, Lieferanten, Rechnungen)?
-- Sind die Akzeptanzkriterien messbar genug? Die Messgrößen (zum Beispiel Antwortzeiten) folgen in den nichtfunktionalen Anforderungen.

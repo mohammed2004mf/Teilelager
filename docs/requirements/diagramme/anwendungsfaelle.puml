@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+actor Inhaber
+rectangle Teilelager {
+  usecase "UC-01 Verkauf erfassen" as UC1
+  usecase "UC-02 Verkauf rückgängig machen" as UC2
+  usecase "UC-03 Lieferung eintragen" as UC3
+  usecase "UC-04 Bestand korrigieren" as UC4
+  usecase "UC-05 Neues Teil anlegen" as UC5
+  usecase "UC-06 Verkäufe auswerten" as UC6
+}
+Inhaber -- UC1
+Inhaber -- UC2
+Inhaber -- UC3
+Inhaber -- UC4
+Inhaber -- UC5
+Inhaber -- UC6
+@enduml

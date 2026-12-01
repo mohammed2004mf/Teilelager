@@ -1,0 +1,149 @@
+@startuml klassendiagramm-anwendung
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide empty members
+title Klassendiagramm Teilelager – Anwendungsstruktur (src/)
+
+class "main" as Main <<module>> {
+  -aktuell: View [0..1]
+  -ausstehend: boolean = false
+  -route(hash: string): Route
+  -zeigeSeite()
+  -aktualisiere()
+  -starteApp(): Promise<void>
+}
+
+interface View {
+  +mount(root: HTMLElement)
+  +update()
+  +unmount() {optional}
+}
+
+class VerkaufView <<module>> {
+  -suche: string
+  -gewaehlt: number [0..1]
+  -menge: number = 1
+  -zeitraum: Zeitraum = monat
+  -verkaeufe: Buchung [0..*]
+  -ladeVerkaeufe(): Promise<void>
+}
+class ZugangView <<module>> {
+  -suche: string
+  -gewaehlt: number [0..1]
+  -menge: number = 1
+}
+class UebersichtView <<module>>
+class LagerlisteView <<module>>
+class TeilFormView <<module>>
+class KategorienView <<module>>
+
+class Store {
+  +kategorien: Kategorie [0..*]
+  +teile: Teil [0..*]
+  +benutzerEmail: string [0..1]
+  -hoerer: Hoerer [0..*]
+  -stopLive: Funktion [0..1]
+  -timer: Zeitgeber [0..3]
+  +laden(): Promise<void>
+  +starteLive()
+  +stoppeLive()
+  -planeNachladen(tabelle: Tabelle)
+  -nachladen(tabelle: Tabelle): Promise<void>
+  +uebernehmeBuchung(b: Buchung [0..1])
+  +melde(t: Tabelle)
+  +abonnieren(h: Hoerer): Abmelden
+  +kategorie(id: number): Kategorie [0..1]
+  +teil(id: number): Teil [0..1]
+}
+note bottom of Store
+  genau eine Instanz:
+  export const store = new Store()
+end note
+
+class "buchung" as Buchungsablauf <<module>> {
+  +verkaufen(t: Teil, menge: number): Promise<Buchung [0..1]>
+  +zugang(t: Teil, menge: number): Promise<Buchung [0..1]>
+  +stornierenMitMeldung(b: Buchung): Promise<void>
+  +verbindeBuchen(root: HTMLElement)
+  +teilZeileHtml(t: Teil): string
+  +bestandHtml(t: Teil): string
+}
+
+class "modal" as Modal <<module>> {
+  +frage(o: FrageOptionen): Promise<boolean>
+  +eingabe(titel: string, label: string, wert: string): Promise<string [0..1]>
+}
+class "toast" as Toast <<module>> {
+  +toast(text: string, o: ToastOptionen)
+}
+
+interface Backend {
+  +istDemo: boolean {readOnly}
+  +aktuelleEmail(): Promise<string [0..1]>
+  +anmelden(email: string, passwort: string): Promise<void>
+  +abmelden(): Promise<void>
+  +beiAbmeldung(cb: Funktion)
+  +kategorien(): Promise<Kategorie [0..*]>
+  +teile(): Promise<Teil [0..*]>
+  +buchungen(filter: BuchungsFilter): Promise<Buchung [0..*]>
+  +teilAnlegen(daten: TeilEingabe): Promise<Teil>
+  +teilAendern(id: number, daten: TeilEingabe): Promise<void>
+  +teilLoeschen(id: number): Promise<void>
+  +kategorieAnlegen(name: string, vorlage: Vorlage): Promise<void>
+  +kategorieUmbenennen(id: number, name: string): Promise<void>
+  +kategorieLoeschen(id: number): Promise<void>
+  +buchen(teilId: number, art: zugang|verkauf, menge: number, notiz: string [0..1]): Promise<Buchung>
+  +korrigieren(teilId: number, neuerBestand: number, notiz: string [0..1]): Promise<Buchung [0..1]>
+  +stornieren(buchungId: number): Promise<Buchung>
+  +aufAenderungen(cb: Funktion): Abmelden
+}
+note right of Backend
+  Auswahl beim Start:
+  backend = istDemoModus
+    ? createDemoBackend()
+    : supabaseBackend
+end note
+
+class SupabaseBackend <<module>> {
+  -pruefe(res: Antwort): Daten
+}
+class DemoBackend <<module>> {
+  -daten: DemoDaten
+  -hoerer: Funktion [0..*]
+  -kanal: BroadcastChannel [0..1]
+  -speichern(t: Tabelle)
+  -neueBuchung(t: Teil, art: BuchungsArt, menge: number): Buchung
+}
+class SupabaseClient <<library>>
+
+Main "1" --> "0..1" View : zeigt an >
+Main "1" --> "1" Store : abonniert >
+View <|.. VerkaufView
+View <|.. ZugangView
+View <|.. UebersichtView
+View <|.. LagerlisteView
+View <|.. TeilFormView
+View <|.. KategorienView
+
+VerkaufView ..> Buchungsablauf : <<use>>
+ZugangView ..> Buchungsablauf : <<use>>
+UebersichtView ..> Buchungsablauf : <<use>>
+LagerlisteView ..> Buchungsablauf : <<use>>
+VerkaufView ..> Backend : <<use>>\n(Verkäufe lesen)
+ZugangView ..> Backend : <<use>>\n(korrigieren)
+TeilFormView ..> Backend : <<use>>
+KategorienView ..> Backend : <<use>>
+
+Buchungsablauf ..> Modal : <<use>>
+Buchungsablauf ..> Toast : <<use>>
+Buchungsablauf ..> Store : <<use>>
+Buchungsablauf ..> Backend : <<use>>
+
+Store "1" --> "1" Backend : lädt über >
+
+Backend <|.. SupabaseBackend
+Backend <|.. DemoBackend
+SupabaseBackend ..> SupabaseClient : <<use>>
+@enduml

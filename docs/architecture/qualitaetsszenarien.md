@@ -58,7 +58,7 @@ Entscheidung: **Bestandsregeln als Datenbankfunktionen** (`buchen`, `korrigieren
 |---|---|
 | Sensitivitätspunkt | Wo der Bestand berechnet wird, bestimmt die Integrität: Rechnet jeder Client selbst und schreibt das Ergebnis zurück, überschreibt eine Buchung die andere. |
 | Trade-off | Regeln in der Datenbank sichern die Integrität, verteilen die Logik aber auf zwei Orte (Client für Warnungen, Datenbank für Bestandsregeln) und erschweren das Testen. |
-| Risiko | Wird der Bestand doch an einer Stelle direkt geschrieben, gehen Buchungen verloren. Abhilfe: Die Zugriffsregeln erlauben kein direktes Schreiben des Bestands. |
+| Risiko | Wird der Bestand doch an einer Stelle direkt geschrieben, gehen Buchungen verloren. Die Zugriffsregeln beschränken direkte Schreibzugriffe. Auch über die erlaubte Korrekturfunktion können veraltete Zielwerte eine Entnahme überschreiben ([TC-01](../testing/akzeptanztests.md#tc-01)). |
 | Non-Risk | Bei einem Nutzer mit wenigen Buchungen pro Minute ist die Sperre einer Zeile während einer Buchung für die Antwortzeit unkritisch. |
 
 ### Szenario Q-02: Suche bei 1.000 Teilen

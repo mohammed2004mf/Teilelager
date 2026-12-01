@@ -29,5 +29,5 @@ Wie Stadtpläne für verschiedene Zwecke zeigt jede Architektursicht einen eigen
 
 - **Entwicklung und Physisch** sind für den Entwickler die wichtigsten Sichten: Sie zeigen, wo Änderungen ansetzen und wie das System betrieben wird.
 - **Prozess** ist nötig, weil die Integrität bei gleichzeitigen Buchungen (Q-03) der wichtigste Architekturtreiber ist und sich nur im Laufzeitverhalten zeigt.
-- **Logisch** und die Sequenzdiagramme der Prozesssicht entstehen im Detailentwurf (Meilenstein `v0.3`) und werden dann hier verlinkt.
+- **Logisch** und die Sequenzdiagramme der Prozesssicht entstehen im Detailentwurf (Meilenstein `v0.3`) und liegen als [Klassenmodell](../design/klassendiagramm.md) und [Sequenzdiagramme](../design/sequenzdiagramme.md) vor.
 - **Szenarien** verbinden alle Sichten: UC-01 „Verkauf erfassen“ wird in `architekturstil.md` gegen den Entwurf geprüft und dient später als Grundlage für Sequenzdiagramm und Tests.
