@@ -109,7 +109,6 @@ docs/
   architecture/       Architekturstil, Komponenten, Architekturentscheidungen (ADRs)
   design/             Klassen- und Sequenzdiagramme, Datenmodell
   testing/            Testkonzept, Akzeptanztests, Testbericht
-  change-request.md   Änderungsanforderung mit Impact-Analyse
   traceability.md     Traceability-Matrix
   reflexion.md        Reflexion
 src/                  Quellcode
