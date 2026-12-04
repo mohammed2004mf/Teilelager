@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 
 ## [Unveröffentlicht]
 
+### Entfernt
+- Platzhalter `docs/change-request.md`: Laut Mitteilung des Dozenten vom 01.12.2026 gibt es keine Änderungsanforderungen; der Umgang damit ist nicht Teil der Bewertung.
+
 ## [0.3] – 2026-12-04 – Detailentwurf
 
 ### Hinzugefügt
