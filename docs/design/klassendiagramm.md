@@ -81,7 +81,7 @@ Die Fachklassen sind in `types.ts` als TypeScript-Interfaces festgelegt und trag
 |---|---|
 | `Kategorie` | Gruppe von Teilen mit einer Vorlage, die bestimmt, welche Zusatzfelder ihre Teile haben |
 | `Teil` | Ein Artikel im Lager. Die Marke gilt für alle Teile. Die übrigen vorlagenspezifischen Zusatzfelder sind nach Vorlage gruppiert (Öl/Flüssigkeit, Filter, Reifen) und nur bei passender Vorlage belegt. `bestand` ist für den Client `{readOnly}`: Er ändert sich nur über Buchungen. |
-| `Buchung` | Eine Bestandsänderung (Zugang, Verkauf, Korrektur oder Storno) mit Menge, Bestand danach und Zeitpunkt. `teil_bezeichnung` und `kategorie_name` werden beim Buchen kopiert, damit ein Verkauf auch nach dem Löschen des Teils lesbar bleibt (US-03). |
+| `Buchung` | Ergebnis einer Bestandsänderung mit Menge, Bestand danach und Zeitpunkt. Die Datenbankfunktionen liefern für alle vier Arten (Zugang, Verkauf, Korrektur, Storno) eine `Buchung` zurück, gespeichert werden aber nur Verkäufe und ihre Gegenbuchungen (siehe [Datenmodell](datenmodell.md)). `teil_bezeichnung` und `kategorie_name` werden beim Buchen kopiert, damit ein Verkauf auch nach dem Löschen des Teils lesbar bleibt (US-03). |
 | `Vorlage`, `BuchungsArt`, `Saison` «enumeration» | feste Wertebereiche, im Code als Union-Typen (`'standard' \| 'oel' \| …`) |
 
 | Beziehung | Multiplizität | Bedeutung |

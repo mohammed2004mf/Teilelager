@@ -76,9 +76,9 @@ enum Saison <<enumeration>> {
   Ganzjahr
 }
 
-Kategorie "1" -- "0..*" Teil : ordnet ein >
-Teil "0..1" -- "0..*" Buchung : verändert Bestand <
-Buchung "0..1" -- "0..1" Buchung : storniert >
+Kategorie "1" -- "0..*" Teil : ordnet ein ▼
+Teil "0..1" -- "0..*" Buchung : ▲ verändert Bestand
+Buchung "0..1\noriginal" -- "0..1\ngegenbuchung" Buchung : storniert
 
 Kategorie ..> Vorlage
 Teil ..> Saison
