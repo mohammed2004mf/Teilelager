@@ -1,11 +1,32 @@
+/**
+ * Modul: src/views/zugang.ts
+ *
+ * Seite „Bestand ändern“: Teil suchen und den Bestand erhöhen (Lieferung),
+ * verringern (Wegnehmen) oder nach dem Nachzählen setzen.
+ *
+ * Wegnehmen und Nachzählen laufen über `backend.korrigieren` mit einem
+ * absoluten Zielwert (siehe TC-01 in `docs/testing/akzeptanztests.md`).
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import { backend } from '../backend';
 import { store } from '../store';
 import type { Teil, View } from '../types';
 import { zugang } from '../ui/buchung';
+import { element } from '../ui/dom';
 import { frage } from '../ui/modal';
 import { toast } from '../ui/toast';
 import { esc, fehlerText, ganzzahl, ICON, passtZuSuche, status, teilInfo, zahl } from '../util';
 
+/** Mehr Treffer würden die Liste beim Bestandsändern unübersichtlich machen. */
+const MAX_TREFFER = 12;
+
+/**
+ * Erzeugt die Seite „Bestand ändern“.
+ * @param startId Teil, das beim Öffnen schon ausgewählt ist, zum Beispiel aus der Lagerliste.
+ */
 export function zugangView(startId: number | null): View {
   let root: HTMLElement;
   let suche = '';
@@ -14,49 +35,57 @@ export function zugangView(startId: number | null): View {
   let zuletztHinzu: { id: number; menge: number } | null = null; // menge < 0 = weggenommen
 
   function renderTreffer(): void {
-    const ziel = root.querySelector<HTMLElement>('#zugang-treffer')!;
+    const ziel = element<HTMLElement>(root, '#zugang-treffer');
     if (store.teile.length === 0) {
       ziel.innerHTML = `<p class="hinweis">Noch keine Teile. <a href="#/teil/neu">Erstes Teil anlegen</a></p>`;
       return;
     }
-    const q = suche.trim();
-    const liste = (q ? store.teile.filter((t) => passtZuSuche(t, store.kategorie(t.kategorie_id), q)) : store.teile).slice(0, 12);
+    const suchtext = suche.trim();
+    const liste = (
+      suchtext
+        ? store.teile.filter((teil) => passtZuSuche(teil, store.kategorie(teil.kategorie_id), suchtext))
+        : store.teile
+    ).slice(0, MAX_TREFFER);
     if (liste.length === 0) {
-      ziel.innerHTML = `<p class="hinweis">Nichts gefunden für „${esc(q)}“.</p>`;
+      ziel.innerHTML = `<p class="hinweis">Nichts gefunden für „${esc(suchtext)}“.</p>`;
       return;
     }
     ziel.innerHTML = liste
       .map(
-        (t) => `<button type="button" class="treffer-knopf" data-waehle="${t.id}" aria-pressed="${t.id === gewaehlt}">
-          <span>${t.marke ? `<span class="teil-marke">${esc(t.marke)}</span>` : ''}<span class="treffer-name">${esc(t.bezeichnung)}</span><span class="treffer-ort">${esc(
-            [store.kategorie(t.kategorie_id)?.name, t.lagerort ? `Lagerort ${t.lagerort}` : ''].filter(Boolean).join(' · '),
+        (
+          teil,
+        ) => `<button type="button" class="treffer-knopf" data-waehle="${teil.id}" aria-pressed="${teil.id === gewaehlt}">
+          <span>${teil.marke ? `<span class="teil-marke">${esc(teil.marke)}</span>` : ''}<span class="treffer-name">${esc(teil.bezeichnung)}</span><span class="treffer-ort">${esc(
+            [store.kategorie(teil.kategorie_id)?.name, teil.lagerort ? `Lagerort ${teil.lagerort}` : '']
+              .filter(Boolean)
+              .join(' · '),
           )}</span></span>
-          <span class="treffer-zahl treffer-${status(t.bestand)}">${zahl(t.bestand)}</span>
+          <span class="treffer-zahl treffer-${status(teil.bestand)}">${zahl(teil.bestand)}</span>
         </button>`,
       )
       .join('');
   }
 
   function renderKarte(): void {
-    const ziel = root.querySelector<HTMLElement>('#zugang-karte')!;
-    const t: Teil | undefined = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
-    if (!t) {
+    const ziel = element<HTMLElement>(root, '#zugang-karte');
+    const teil: Teil | undefined = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
+    if (!teil) {
       ziel.innerHTML = `<section class="karte karte-polster leer-zustand leer-zustand-klein">
         <h2>Teil auswählen</h2><p>Links ein Teil suchen und anklicken.</p></section>`;
       return;
     }
-    const kat = store.kategorie(t.kategorie_id);
-    const zuletzt = zuletztHinzu && zuletztHinzu.id === t.id ? zuletztHinzu.menge : 0;
+    const kat = store.kategorie(teil.kategorie_id);
+    const zuletzt = zuletztHinzu && zuletztHinzu.id === teil.id ? zuletztHinzu.menge : 0;
     ziel.innerHTML = `
       <section class="karte karte-polster stapel-gross">
         <div>
-          <div class="mini-label">${esc(kat?.name ?? '')}${t.lagerort ? ` · Lagerort ${esc(t.lagerort)}` : ''}</div>
-          ${t.marke ? `<span class="teil-marke">${esc(t.marke)}</span>` : ''}<div class="teil-kopf-name">${esc(t.bezeichnung)}</div>
-          <div class="grau">${esc(teilInfo(t, kat))}</div>
+          <div class="mini-label">${esc(kat?.name ?? '')}${teil.lagerort ? ` · Lagerort ${esc(teil.lagerort)}` : ''}</div>
+          ${teil.marke ? `<span class="teil-marke">${esc(teil.marke)}</span>` : ''}<div class="teil-kopf-name">${esc(teil.bezeichnung)}</div>
+          <div class="grau">${esc(teilInfo(teil, kat))}</div>
         </div>
         <div class="zugang-bestand${zuletzt > 0 ? ' zugang-bestand-neu' : zuletzt < 0 ? ' zugang-bestand-weg' : ''}">
           <span class="grau">Auf Lager</span>
-          <span class="riesen-zahl ${t.bestand <= 0 ? 'text-rot' : ''}">${zahl(t.bestand)}</span>
+          <span class="riesen-zahl ${teil.bestand <= 0 ? 'text-rot' : ''}">${zahl(teil.bestand)}</span>
           ${zuletzt > 0 ? `<span class="zugang-plus">${zuletzt} hinzugefügt</span>` : ''}
           ${zuletzt < 0 ? `<span class="zugang-minus">${-zuletzt} weggenommen</span>` : ''}
         </div>
@@ -73,7 +102,7 @@ export function zugangView(startId: number | null): View {
           <form class="zugang-einfach" id="korrektur-form">
             <div class="feld">
               <label for="gezaehlt">Richtiger Bestand</label>
-              <input id="gezaehlt" type="number" step="1" inputmode="numeric" class="input input-mittel" placeholder="${Math.max(0, t.bestand)}" data-zurueckhalten>
+              <input id="gezaehlt" type="number" step="1" inputmode="numeric" class="input input-mittel" placeholder="${Math.max(0, teil.bestand)}" data-zurueckhalten>
             </div>
             <button type="submit" class="btn">Speichern</button>
           </form>
@@ -82,8 +111,8 @@ export function zugangView(startId: number | null): View {
   }
 
   return {
-    mount(r) {
-      root = r;
+    mount(wurzel) {
+      root = wurzel;
       root.innerHTML = `
         <div class="seiten-kopf">
           <div><h1>Bestand ändern</h1><p class="grau">Teil auswählen, Menge eingeben, hinzufügen oder wegnehmen.</p></div>
@@ -100,15 +129,15 @@ export function zugangView(startId: number | null): View {
           <div class="spalte-breit stapel" id="zugang-karte"></div>
         </div>`;
 
-      const sucheInput = root.querySelector<HTMLInputElement>('#zugang-suche')!;
+      const sucheInput = element<HTMLInputElement>(root, '#zugang-suche');
       sucheInput.addEventListener('input', () => {
         suche = sucheInput.value;
         renderTreffer();
       });
 
-      root.addEventListener('click', async (e) => {
-        const el = e.target as HTMLElement;
-        const wahl = el.closest<HTMLElement>('[data-waehle]');
+      root.addEventListener('click', async (ereignis) => {
+        const ziel = ereignis.target as HTMLElement;
+        const wahl = ziel.closest<HTMLElement>('[data-waehle]');
         if (wahl) {
           gewaehlt = Number(wahl.dataset.waehle);
           menge = 1;
@@ -121,63 +150,66 @@ export function zugangView(startId: number | null): View {
         }
       });
 
-      root.addEventListener('input', (e) => {
-        const el = e.target as HTMLInputElement;
-        if (el.id === 'zugang-menge') {
-          menge = Math.max(0, ganzzahl(el.value, 0));
+      root.addEventListener('input', (ereignis) => {
+        const eingabe = ereignis.target as HTMLInputElement;
+        if (eingabe.id === 'zugang-menge') {
+          menge = Math.max(0, ganzzahl(eingabe.value, 0));
         }
       });
 
-      root.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const form = e.target as HTMLFormElement;
-        const t = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
-        if (!t) return;
+      root.addEventListener('submit', async (ereignis) => {
+        ereignis.preventDefault();
+        const form = ereignis.target as HTMLFormElement;
+        const teil = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
+        if (!teil) return;
         const knoepfe = [...form.querySelectorAll<HTMLButtonElement>('button[type="submit"]')];
-        knoepfe.forEach((k) => (k.disabled = true));
+        knoepfe.forEach((knopf) => {
+          knopf.disabled = true;
+        });
         try {
           if (form.id === 'zugang-form') {
             if (menge <= 0) {
               toast('Bitte eine Menge größer als 0 eingeben.', { fehler: true });
               return;
             }
-            const richtung = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.dataset.richtung ?? 'plus';
-            let ok = false;
+            const richtung =
+              ((ereignis as SubmitEvent).submitter as HTMLButtonElement | null)?.dataset.richtung ?? 'plus';
+            let istBestaetigt = false;
             if (richtung === 'minus') {
               // Wegnehmen: nur die Zahl ändern, wird nicht als Verkauf gezählt
-              if (menge > t.bestand) {
+              if (menge > teil.bestand) {
                 const weiter = await frage({
                   titel: 'Nicht genug auf Lager',
-                  text: `Es ${t.bestand === 1 ? 'ist' : 'sind'} nur <strong>${zahl(t.bestand)}</strong> da. Trotzdem <strong>${menge}</strong> wegnehmen?`,
-                  hinweis: `Der Bestand steht danach auf <strong class="text-rot">${zahl(t.bestand - menge)}</strong>.`,
+                  text: `Es ${teil.bestand === 1 ? 'ist' : 'sind'} nur <strong>${zahl(teil.bestand)}</strong> da. Trotzdem <strong>${menge}</strong> wegnehmen?`,
+                  hinweis: `Der Bestand steht danach auf <strong class="text-rot">${zahl(teil.bestand - menge)}</strong>.`,
                   ja: 'Trotzdem wegnehmen',
                   warnung: true,
                 });
                 if (!weiter) return;
               }
-              const b = await backend.korrigieren(t.id, t.bestand - menge, 'Weggenommen');
-              if (b) store.uebernehmeBuchung(b);
-              ok = true;
+              const buchung = await backend.korrigieren(teil.id, teil.bestand - menge, 'Weggenommen');
+              if (buchung) store.uebernehmeBuchung(buchung);
+              istBestaetigt = true;
             } else {
-              ok = !!(await zugang(t, menge));
+              istBestaetigt = !!(await zugang(teil, menge));
             }
-            if (ok) {
-              zuletztHinzu = { id: t.id, menge: richtung === 'minus' ? -menge : menge };
+            if (istBestaetigt) {
+              zuletztHinzu = { id: teil.id, menge: richtung === 'minus' ? -menge : menge };
               menge = 1;
               renderKarte();
               root.querySelector<HTMLInputElement>('#zugang-menge')?.select();
             }
           } else if (form.id === 'korrektur-form') {
-            const feld = form.querySelector<HTMLInputElement>('#gezaehlt')!;
+            const feld = element<HTMLInputElement>(form, '#gezaehlt');
             if (feld.value.trim() === '') {
               toast('Bitte die gezählte Menge eingeben.', { fehler: true });
               return;
             }
-            const neu = ganzzahl(feld.value, t.bestand);
-            const b = await backend.korrigieren(t.id, neu, 'Nachgezählt');
-            if (b) {
+            const neu = ganzzahl(feld.value, teil.bestand);
+            const buchung = await backend.korrigieren(teil.id, neu, 'Nachgezählt');
+            if (buchung) {
               zuletztHinzu = null;
-              store.uebernehmeBuchung(b);
+              store.uebernehmeBuchung(buchung);
               toast(`Bestand auf ${zahl(neu)} geändert.`);
             } else {
               toast('Der Bestand stimmt schon – nichts geändert.');
@@ -187,7 +219,9 @@ export function zugangView(startId: number | null): View {
         } catch (err) {
           toast(fehlerText(err), { fehler: true });
         } finally {
-          knoepfe.forEach((k) => (k.disabled = false));
+          knoepfe.forEach((knopf) => {
+            knopf.disabled = false;
+          });
         }
       });
 

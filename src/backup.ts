@@ -1,29 +1,49 @@
+/**
+ * Modul: src/backup.ts
+ *
+ * Sicherung aller Daten als Excel-Datei.
+ *
+ * Derzeit nicht eingebunden: Der Knopf wurde am 02.11.2026 entfernt. Das Modul
+ * verletzt außerdem die Schichtung, weil es eine Seite importiert. Es ist als
+ * technische Schuld dokumentiert und soll in v0.9 bereinigt werden.
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import ExcelJS from 'exceljs';
 import { backend } from './backend';
 import { store } from './store';
-import { reifenGroesse } from './util';
 import { artName } from './ui/buchung';
+import { reifenGroesse } from './util';
 import { vorlageName } from './views/kategorien';
+
+/** Die Adresse der erzeugten Datei darf erst nach dem Start des Downloads freigegeben werden. */
+const URL_FREIGABE_MS = 5000;
+/** Obergrenze, damit die Sicherung wirklich alle Buchungen enthält. */
+const ALLE_BUCHUNGEN = 1_000_000;
+/** Millisekunden pro Minute, für die Umrechnung der Zeitzonenabweichung. */
+const MS_PRO_MINUTE = 60_000;
 
 /** Alle Daten als Excel-Datei herunterladen (Sicherung) */
 export async function sicherungHerunterladen(): Promise<void> {
   await store.laden();
-  const buchungen = await backend.buchungen({ limit: 1_000_000 });
+  const buchungen = await backend.buchungen({ limit: ALLE_BUCHUNGEN });
 
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Teilelager';
-  wb.created = new Date();
+  const mappe = new ExcelJS.Workbook();
+  mappe.creator = 'Teilelager';
+  mappe.created = new Date();
 
-  const kopfStil = (ws: ExcelJS.Worksheet) => {
-    const kopf = ws.getRow(1);
+  const kopfStil = (blatt: ExcelJS.Worksheet) => {
+    const kopf = blatt.getRow(1);
     kopf.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     kopf.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4E89' } };
-    ws.views = [{ state: 'frozen', ySplit: 1 }];
-    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
+    blatt.views = [{ state: 'frozen', ySplit: 1 }];
+    blatt.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: blatt.columnCount } };
   };
 
   // Teile
-  const wsTeile = wb.addWorksheet('Teile');
+  const wsTeile = mappe.addWorksheet('Teile');
   wsTeile.columns = [
     { header: 'ID', key: 'id', width: 7 },
     { header: 'Kategorie', key: 'kategorie', width: 20 },
@@ -48,18 +68,18 @@ export async function sicherungHerunterladen(): Promise<void> {
     { header: 'Marke', key: 'marke', width: 14 },
     { header: 'DOT', key: 'dot', width: 8 },
   ];
-  store.teile.forEach((t) =>
+  store.teile.forEach((teil) => {
     wsTeile.addRow({
-      ...t,
-      kategorie: store.kategorie(t.kategorie_id)?.name ?? '',
-      groesse: reifenGroesse(t),
-      zoll: t.zoll,
-    }),
-  );
+      ...teil,
+      kategorie: store.kategorie(teil.kategorie_id)?.name ?? '',
+      groesse: reifenGroesse(teil),
+      zoll: teil.zoll,
+    });
+  });
   kopfStil(wsTeile);
 
   // Buchungen (inkl. Verkäufe)
-  const wsBuch = wb.addWorksheet('Buchungen');
+  const wsBuch = mappe.addWorksheet('Buchungen');
   wsBuch.columns = [
     { header: 'Datum', key: 'datum', width: 18, style: { numFmt: 'dd.mm.yyyy hh:mm' } },
     { header: 'Art', key: 'art', width: 12 },
@@ -72,47 +92,49 @@ export async function sicherungHerunterladen(): Promise<void> {
     { header: 'Buchungs-ID', key: 'id', width: 12 },
     { header: 'Teil-ID', key: 'teil_id', width: 9 },
   ];
-  buchungen.forEach((b) =>
+  buchungen.forEach((buchung) => {
     wsBuch.addRow({
       // Excel kennt keine Zeitzonen: Ortszeit als "Wandzeit" eintragen
       datum: (() => {
-        const d = new Date(b.erstellt_am);
-        return new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+        const zeitpunkt = new Date(buchung.erstellt_am);
+        return new Date(zeitpunkt.getTime() - zeitpunkt.getTimezoneOffset() * MS_PRO_MINUTE);
       })(),
-      art: artName(b.art),
-      teil: b.teil_bezeichnung,
-      kategorie: b.kategorie_name ?? '',
-      menge: b.menge,
-      bestand: b.bestand_nachher,
-      storniert: b.storniert ? 'ja' : '',
-      notiz: b.notiz ?? '',
-      id: b.id,
-      teil_id: b.teil_id,
-    }),
-  );
+      art: artName(buchung.art),
+      teil: buchung.teil_bezeichnung,
+      kategorie: buchung.kategorie_name ?? '',
+      menge: buchung.menge,
+      bestand: buchung.bestand_nachher,
+      storniert: buchung.storniert ? 'ja' : '',
+      notiz: buchung.notiz ?? '',
+      id: buchung.id,
+      teil_id: buchung.teil_id,
+    });
+  });
   kopfStil(wsBuch);
 
   // Kategorien
-  const wsKat = wb.addWorksheet('Kategorien');
+  const wsKat = mappe.addWorksheet('Kategorien');
   wsKat.columns = [
     { header: 'ID', key: 'id', width: 7 },
     { header: 'Name', key: 'name', width: 26 },
     { header: 'Vorlage', key: 'vorlage', width: 14 },
     { header: 'Reihenfolge', key: 'sortierung', width: 12 },
   ];
-  store.kategorien.forEach((k) => wsKat.addRow({ ...k, vorlage: vorlageName(k.vorlage) }));
+  store.kategorien.forEach((kategorie) => {
+    wsKat.addRow({ ...kategorie, vorlage: vorlageName(kategorie.vorlage) });
+  });
   kopfStil(wsKat);
 
-  const puffer = await wb.xlsx.writeBuffer();
+  const puffer = await mappe.xlsx.writeBuffer();
   const blob = new Blob([puffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  a.href = url;
-  a.download = `Teilelager_Sicherung_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const link = document.createElement('a');
+  const datum = new Date();
+  const zweistellig = (zahl: number) => String(zahl).padStart(2, '0');
+  link.href = url;
+  link.download = `Teilelager_Sicherung_${datum.getFullYear()}-${zweistellig(datum.getMonth() + 1)}-${zweistellig(datum.getDate())}_${zweistellig(datum.getHours())}-${zweistellig(datum.getMinutes())}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), URL_FREIGABE_MS);
 }

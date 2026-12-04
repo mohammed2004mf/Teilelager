@@ -1,26 +1,60 @@
+/**
+ * Modul: src/views/verkauf.ts
+ *
+ * Seite „Verkauf“: Verkauf erfassen (UC-01), Verkäufe eines Zeitraums auswerten
+ * (UC-06) und einzelne Verkäufe rückgängig machen (UC-02).
+ *
+ * Die Verkäufe lädt die Seite direkt über `backend.buchungen`, weil der
+ * Datenstand im Store keine Buchungen hält (gelockerte Schichtung).
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import { backend } from '../backend';
 import { store } from '../store';
 import type { Buchung, View } from '../types';
 import { stornierenMitMeldung, verkaufen } from '../ui/buchung';
+import { element } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { datum, esc, fehlerText, ganzzahl, ICON, passtZuSuche, status, zahl, zeit } from '../util';
 
+/** Mehr Vorschläge würden die Trefferliste beim Eintragen unübersichtlich machen. */
+const MAX_VORSCHLAEGE = 6;
+/** Zahl der Einzelverkäufe, die vor „Alle zeigen“ sichtbar sind. */
+const MAX_EINZELNE_VERKAEUFE = 15;
+/** Obergrenze der Abfrage; ein Zeitraum enthält in der Werkstatt weit weniger Verkäufe. */
+const ABFRAGE_LIMIT = 10_000;
+/** Mehrere Live-Meldungen kurz hintereinander lösen nur eine Abfrage der Auswertung aus. */
+const AUSWERTUNG_VERZOEGERUNG_MS = 120;
+/** Länge der Kurzform „TT.MM.“ eines Datums. */
+const KURZDATUM_ZEICHEN = 6;
+
 type Zeitraum = 'heute' | 'woche' | 'monat' | 'frei';
 
-function tagesanfang(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+/** Liefert Mitternacht (Ortszeit) des Tages von `datum`. */
+function tagesanfang(datum: Date): Date {
+  return new Date(datum.getFullYear(), datum.getMonth(), datum.getDate());
 }
 
-function isoTag(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+/** Formatiert ein Datum als `JJJJ-MM-TT` für Datumsfelder. */
+function isoTag(datum: Date): string {
+  const zweistellig = (zahl: number) => String(zahl).padStart(2, '0');
+  return `${datum.getFullYear()}-${zweistellig(datum.getMonth() + 1)}-${zweistellig(datum.getDate())}`;
 }
 
-function vonIsoTag(s: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+/**
+ * Liest ein Datum im Format `JJJJ-MM-TT`.
+ *
+ * @param text Wert eines Datumsfeldes.
+ * @returns Mitternacht (Ortszeit) des Tages, bei ungültigem Text `null`.
+ */
+function vonIsoTag(text: string): Date | null {
+  const treffer = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  return treffer ? new Date(Number(treffer[1]), Number(treffer[2]) - 1, Number(treffer[3])) : null;
 }
 
+/** Erzeugt die Seite „Verkauf“. */
 export function verkaufView(): View {
   let root: HTMLElement;
   // Eintragen
@@ -38,20 +72,24 @@ export function verkaufView(): View {
 
   function bereich(): { von: Date; bis: Date; label: string } {
     const jetzt = new Date();
-    const h = tagesanfang(jetzt);
-    const morgen = new Date(h);
-    morgen.setDate(h.getDate() + 1);
+    const tagesbeginn = tagesanfang(jetzt);
+    const morgen = new Date(tagesbeginn);
+    morgen.setDate(tagesbeginn.getDate() + 1);
     switch (zeitraum) {
       case 'heute':
-        return { von: h, bis: morgen, label: `heute, ${datum(h.toISOString())}` };
+        return { von: tagesbeginn, bis: morgen, label: `heute, ${datum(tagesbeginn.toISOString())}` };
       case 'woche': {
-        const mo = new Date(h);
-        mo.setDate(h.getDate() - ((h.getDay() + 6) % 7));
-        return { von: mo, bis: morgen, label: `diese Woche (seit ${datum(mo.toISOString())})` };
+        const wochenanfang = new Date(tagesbeginn);
+        wochenanfang.setDate(tagesbeginn.getDate() - ((tagesbeginn.getDay() + 6) % 7));
+        return { von: wochenanfang, bis: morgen, label: `diese Woche (seit ${datum(wochenanfang.toISOString())})` };
       }
       case 'monat': {
-        const erster = new Date(h.getFullYear(), h.getMonth(), 1);
-        return { von: erster, bis: morgen, label: `im ${h.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}` };
+        const erster = new Date(tagesbeginn.getFullYear(), tagesbeginn.getMonth(), 1);
+        return {
+          von: erster,
+          bis: morgen,
+          label: `im ${tagesbeginn.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}`,
+        };
       }
       case 'frei': {
         const bis = new Date(freiBis);
@@ -64,23 +102,23 @@ export function verkaufView(): View {
   // ---------- Verkauf eintragen ----------
 
   function renderEintragen(): void {
-    const ziel = root.querySelector<HTMLElement>('#vk-auswahl')!;
-    const t = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
-    const sucheFeld = root.querySelector<HTMLElement>('#vk-suche-box')!;
-    sucheFeld.hidden = !!t;
+    const ziel = element<HTMLElement>(root, '#vk-auswahl');
+    const teil = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
+    const sucheFeld = element<HTMLElement>(root, '#vk-suche-box');
+    sucheFeld.hidden = !!teil;
 
-    if (t) {
-      const neu = t.bestand - menge;
+    if (teil) {
+      const neu = teil.bestand - menge;
       ziel.innerHTML = `
         <div class="vk-gewaehlt">
           <div class="vk-teil">
             <span class="mini-label">Teil</span>
-            ${t.marke ? `<span class="teil-marke">${esc(t.marke)}</span>` : ''}<div class="vk-teil-name">${esc(t.bezeichnung)}</div>
+            ${teil.marke ? `<span class="teil-marke">${esc(teil.marke)}</span>` : ''}<div class="vk-teil-name">${esc(teil.bezeichnung)}</div>
             <button type="button" class="link-knopf" data-vk-aendern>anderes Teil wählen</button>
           </div>
           <div class="feld">
             <span class="label">Auf Lager</span>
-            <span class="bestand-zahl bestand-${status(t.bestand)}">${zahl(t.bestand)}</span>
+            <span class="bestand-zahl bestand-${status(teil.bestand)}">${zahl(teil.bestand)}</span>
           </div>
           <div class="feld">
             <label for="vk-menge">Menge</label>
@@ -92,59 +130,65 @@ export function verkaufView(): View {
           </div>
           <button type="submit" class="btn btn-primaer btn-gross">Als verkauft eintragen</button>
         </div>
-        <p class="grau" id="vk-vorschau">Der Lagerbestand sinkt dabei automatisch: <strong class="${neu < 0 ? 'text-rot' : 'dunkel'}">${zahl(t.bestand)} → ${zahl(neu)}</strong></p>`;
+        <p class="grau" id="vk-vorschau">Der Lagerbestand sinkt dabei automatisch: <strong class="${neu < 0 ? 'text-rot' : 'dunkel'}">${zahl(teil.bestand)} → ${zahl(neu)}</strong></p>`;
       return;
     }
 
-    const q = suche.trim();
-    if (!q) {
+    const suchtext = suche.trim();
+    if (!suchtext) {
       ziel.innerHTML = store.teile.length
         ? '<p class="hinweis">Teil suchen und anklicken.</p>'
         : '<p class="hinweis">Noch keine Teile im Lager. <a href="#/teil/neu">Erstes Teil anlegen</a></p>';
       return;
     }
-    const treffer = store.teile.filter((x) => passtZuSuche(x, store.kategorie(x.kategorie_id), q)).slice(0, 6);
+    const treffer = store.teile
+      .filter((kandidat) => passtZuSuche(kandidat, store.kategorie(kandidat.kategorie_id), suchtext))
+      .slice(0, MAX_VORSCHLAEGE);
     ziel.innerHTML = treffer.length
       ? `<div class="treffer-liste treffer-raster">${treffer
           .map(
-            (x) => `<button type="button" class="treffer-knopf" data-vk-waehle="${x.id}">
-              <span>${x.marke ? `<span class="teil-marke">${esc(x.marke)}</span>` : ''}<span class="treffer-name">${esc(x.bezeichnung)}</span><span class="treffer-ort">${esc(
-                [store.kategorie(x.kategorie_id)?.name, x.lagerort ? `Lagerort ${x.lagerort}` : ''].filter(Boolean).join(' · '),
+            (eintrag) => `<button type="button" class="treffer-knopf" data-vk-waehle="${eintrag.id}">
+              <span>${eintrag.marke ? `<span class="teil-marke">${esc(eintrag.marke)}</span>` : ''}<span class="treffer-name">${esc(eintrag.bezeichnung)}</span><span class="treffer-ort">${esc(
+                [store.kategorie(eintrag.kategorie_id)?.name, eintrag.lagerort ? `Lagerort ${eintrag.lagerort}` : '']
+                  .filter(Boolean)
+                  .join(' · '),
               )}</span></span>
-              <span class="treffer-zahl treffer-${status(x.bestand)}">${zahl(x.bestand)}</span>
+              <span class="treffer-zahl treffer-${status(eintrag.bestand)}">${zahl(eintrag.bestand)}</span>
             </button>`,
           )
           .join('')}</div>`
-      : `<p class="hinweis">Nichts gefunden für „${esc(q)}“.</p>`;
+      : `<p class="hinweis">Nichts gefunden für „${esc(suchtext)}“.</p>`;
   }
 
   // ---------- Auswertung ----------
 
   function renderAuswertung(): void {
-    const b = bereich();
-    root.querySelector<HTMLElement>('#vk-titel')!.textContent = `Verkauft ${b.label}`;
-    root.querySelectorAll<HTMLButtonElement>('[data-zeitraum]').forEach((x) =>
-      x.setAttribute('aria-pressed', String(x.dataset.zeitraum === zeitraum)),
-    );
-    root.querySelector<HTMLElement>('#vk-frei')!.hidden = zeitraum !== 'frei';
+    const auswahl = bereich();
+    element<HTMLElement>(root, '#vk-titel').textContent = `Verkauft ${auswahl.label}`;
+    root.querySelectorAll<HTMLButtonElement>('[data-zeitraum]').forEach((knopf) => {
+      knopf.setAttribute('aria-pressed', String(knopf.dataset.zeitraum === zeitraum));
+    });
+    element<HTMLElement>(root, '#vk-frei').hidden = zeitraum !== 'frei';
 
-    const summe = verkaeufe.reduce((s, v) => s + -v.menge, 0);
+    const summe = verkaeufe.reduce((zwischensumme, buchung) => zwischensumme + -buchung.menge, 0);
     const nachTeil = new Map<string, { name: string; kat: string; menge: number }>();
-    verkaeufe.forEach((v) => {
-      const key = v.teil_id !== null ? `id:${v.teil_id}` : `name:${v.teil_bezeichnung}`;
-      const aktuell = v.teil_id !== null ? store.teil(v.teil_id) : undefined;
-      const e = nachTeil.get(key) ?? {
-        name: aktuell?.bezeichnung ?? v.teil_bezeichnung,
-        kat: (aktuell ? store.kategorie(aktuell.kategorie_id)?.name : v.kategorie_name) ?? '',
+    verkaeufe.forEach((buchung) => {
+      const key = buchung.teil_id !== null ? `id:${buchung.teil_id}` : `name:${buchung.teil_bezeichnung}`;
+      const aktuell = buchung.teil_id !== null ? store.teil(buchung.teil_id) : undefined;
+      const eintrag = nachTeil.get(key) ?? {
+        name: aktuell?.bezeichnung ?? buchung.teil_bezeichnung,
+        kat: (aktuell ? store.kategorie(aktuell.kategorie_id)?.name : buchung.kategorie_name) ?? '',
         menge: 0,
       };
-      e.menge += -v.menge;
-      nachTeil.set(key, e);
+      eintrag.menge += -buchung.menge;
+      nachTeil.set(key, eintrag);
     });
-    const rangliste = [...nachTeil.values()].sort((a, c) => c.menge - a.menge || a.name.localeCompare(c.name));
+    const rangliste = [...nachTeil.values()].sort(
+      (erster, zweiter) => zweiter.menge - erster.menge || erster.name.localeCompare(zweiter.name),
+    );
     const top = rangliste[0];
 
-    root.querySelector<HTMLElement>('#vk-kacheln')!.innerHTML = `
+    element<HTMLElement>(root, '#vk-kacheln').innerHTML = `
       <div class="karte kachel-stat"><span class="grau fett">Teile verkauft</span>
         <span class="kachel-zahl">${zahl(summe)} <span class="kachel-einheit">Stück</span></span></div>
       <div class="karte kachel-stat"><span class="grau fett">Verkäufe</span>
@@ -153,27 +197,27 @@ export function verkaufView(): View {
         ${top ? `<span class="kachel-top">${esc(top.name)}</span><span class="grau">${zahl(top.menge)} Stück</span>` : '<span class="kachel-top grau">–</span>'}
       </div>`;
 
-    root.querySelector<HTMLElement>('#vk-nach-teil')!.innerHTML = rangliste.length
+    element<HTMLElement>(root, '#vk-nach-teil').innerHTML = rangliste.length
       ? `${rangliste
           .map(
-            (e) => `<div class="summen-zeile">
-              <div><div class="fett">${esc(e.name)}</div><div class="grau klein">${esc(e.kat)}</div></div>
-              <span class="zahl-gross">${zahl(e.menge)}</span>
+            (eintrag) => `<div class="summen-zeile">
+              <div><div class="fett">${esc(eintrag.name)}</div><div class="grau klein">${esc(eintrag.kat)}</div></div>
+              <span class="zahl-gross">${zahl(eintrag.menge)}</span>
             </div>`,
           )
           .join('')}
         <div class="summen-zeile summen-total"><span class="fett">Summe</span><span class="zahl-gross">${zahl(summe)}</span></div>`
       : '<p class="karte-leer">In diesem Zeitraum wurde nichts verkauft.</p>';
 
-    const liste = alleZeigen ? verkaeufe : verkaeufe.slice(0, 15);
-    root.querySelector<HTMLElement>('#vk-einzeln')!.innerHTML = verkaeufe.length
+    const liste = alleZeigen ? verkaeufe : verkaeufe.slice(0, MAX_EINZELNE_VERKAEUFE);
+    element<HTMLElement>(root, '#vk-einzeln').innerHTML = verkaeufe.length
       ? `${liste
           .map(
-            (v) => `<div class="verkauf-zeile">
-              <div class="grau klein"><div class="fett dunkel">${esc(datum(v.erstellt_am).slice(0, 6))}</div>${esc(zeit(v.erstellt_am))}</div>
-              <div class="fett">${esc(v.teil_bezeichnung)}</div>
-              <span class="zahl-mittel rechts">${zahl(-v.menge)}</span>
-              <button type="button" class="btn btn-klein" data-vk-storno="${v.id}" title="Verkauf rückgängig machen">Rückgängig</button>
+            (buchung) => `<div class="verkauf-zeile">
+              <div class="grau klein"><div class="fett dunkel">${esc(datum(buchung.erstellt_am).slice(0, KURZDATUM_ZEICHEN))}</div>${esc(zeit(buchung.erstellt_am))}</div>
+              <div class="fett">${esc(buchung.teil_bezeichnung)}</div>
+              <span class="zahl-mittel rechts">${zahl(-buchung.menge)}</span>
+              <button type="button" class="btn btn-klein" data-vk-storno="${buchung.id}" title="Verkauf rückgängig machen">Rückgängig</button>
             </div>`,
           )
           .join('')}
@@ -186,18 +230,24 @@ export function verkaufView(): View {
   }
 
   async function ladeVerkaeufe(): Promise<void> {
-    const b = bereich();
+    const auswahl = bereich();
     try {
-      verkaeufe = await backend.buchungen({ arten: ['verkauf'], von: b.von, bis: b.bis, nurAktive: true, limit: 10000 });
+      verkaeufe = await backend.buchungen({
+        arten: ['verkauf'],
+        von: auswahl.von,
+        bis: auswahl.bis,
+        nurAktive: true,
+        limit: ABFRAGE_LIMIT,
+      });
       renderAuswertung();
-    } catch (e) {
-      toast(fehlerText(e), { fehler: true });
+    } catch (fehler) {
+      toast(fehlerText(fehler), { fehler: true });
     }
   }
 
   return {
-    mount(r) {
-      root = r;
+    mount(wurzel) {
+      root = wurzel;
       root.innerHTML = `
         <div class="seiten-kopf"><h1>Verkauf</h1></div>
         <form class="karte karte-polster stapel" id="vk-form" aria-labelledby="vk-eintragen">
@@ -237,15 +287,15 @@ export function verkaufView(): View {
           </div>
         </section>`;
 
-      const sucheInput = root.querySelector<HTMLInputElement>('#vk-suche')!;
+      const sucheInput = element<HTMLInputElement>(root, '#vk-suche');
       sucheInput.addEventListener('input', () => {
         suche = sucheInput.value;
         renderEintragen();
       });
 
-      root.addEventListener('click', async (e) => {
-        const el = e.target as HTMLElement;
-        const wahl = el.closest<HTMLElement>('[data-vk-waehle]');
+      root.addEventListener('click', async (ereignis) => {
+        const ziel = ereignis.target as HTMLElement;
+        const wahl = ziel.closest<HTMLElement>('[data-vk-waehle]');
         if (wahl) {
           gewaehlt = Number(wahl.dataset.vkWaehle);
           menge = 1;
@@ -253,78 +303,77 @@ export function verkaufView(): View {
           root.querySelector<HTMLInputElement>('#vk-menge')?.select();
           return;
         }
-        if (el.closest('[data-vk-aendern]')) {
+        if (ziel.closest('[data-vk-aendern]')) {
           gewaehlt = null;
           renderEintragen();
           sucheInput.focus();
           sucheInput.select();
           return;
         }
-        const schritt = el.closest<HTMLElement>('[data-vk-schritt]');
+        const schritt = ziel.closest<HTMLElement>('[data-vk-schritt]');
         if (schritt) {
           menge = Math.max(1, menge + Number(schritt.dataset.vkSchritt));
           renderEintragen();
           return;
         }
-        const zr = el.closest<HTMLElement>('[data-zeitraum]');
-        if (zr) {
-          zeitraum = zr.dataset.zeitraum as Zeitraum;
+        const zeitraumKnopf = ziel.closest<HTMLElement>('[data-zeitraum]');
+        if (zeitraumKnopf) {
+          zeitraum = zeitraumKnopf.dataset.zeitraum as Zeitraum;
           alleZeigen = false;
           renderAuswertung();
           void ladeVerkaeufe();
           return;
         }
-        if (el.closest('[data-vk-alle]')) {
+        if (ziel.closest('[data-vk-alle]')) {
           alleZeigen = true;
           renderAuswertung();
           return;
         }
-        const storno = el.closest<HTMLElement>('[data-vk-storno]');
+        const storno = ziel.closest<HTMLElement>('[data-vk-storno]');
         if (storno) {
-          const v = verkaeufe.find((x) => x.id === Number(storno.dataset.vkStorno));
-          if (v) {
-            await stornierenMitMeldung(v);
+          const buchung = verkaeufe.find((kandidat) => kandidat.id === Number(storno.dataset.vkStorno));
+          if (buchung) {
+            await stornierenMitMeldung(buchung);
             void ladeVerkaeufe();
           }
         }
       });
 
-      root.addEventListener('input', (e) => {
-        const el = e.target as HTMLInputElement;
-        if (el.id === 'vk-menge') {
-          menge = Math.max(0, ganzzahl(el.value, 0));
-          const t = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
-          const vs = root.querySelector<HTMLElement>('#vk-vorschau strong');
-          if (t && vs) {
-            vs.textContent = `${zahl(t.bestand)} → ${zahl(t.bestand - menge)}`;
-            vs.className = t.bestand - menge < 0 ? 'text-rot' : 'dunkel';
+      root.addEventListener('input', (ereignis) => {
+        const eingabe = ereignis.target as HTMLInputElement;
+        if (eingabe.id === 'vk-menge') {
+          menge = Math.max(0, ganzzahl(eingabe.value, 0));
+          const teil = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
+          const vorschau = root.querySelector<HTMLElement>('#vk-vorschau strong');
+          if (teil && vorschau) {
+            vorschau.textContent = `${zahl(teil.bestand)} → ${zahl(teil.bestand - menge)}`;
+            vorschau.className = teil.bestand - menge < 0 ? 'text-rot' : 'dunkel';
           }
         }
       });
 
-      root.addEventListener('change', (e) => {
-        const el = e.target as HTMLInputElement;
-        if (el.id === 'vk-von' || el.id === 'vk-bis') {
-          const v = vonIsoTag((root.querySelector<HTMLInputElement>('#vk-von')!).value);
-          const b = vonIsoTag((root.querySelector<HTMLInputElement>('#vk-bis')!).value);
-          if (v && b) {
-            freiVon = v <= b ? v : b;
-            freiBis = v <= b ? b : v;
+      root.addEventListener('change', (ereignis) => {
+        const eingabe = ereignis.target as HTMLInputElement;
+        if (eingabe.id === 'vk-von' || eingabe.id === 'vk-bis') {
+          const von = vonIsoTag(element<HTMLInputElement>(root, '#vk-von').value);
+          const bis = vonIsoTag(element<HTMLInputElement>(root, '#vk-bis').value);
+          if (von && bis) {
+            [freiVon, freiBis] = von <= bis ? [von, bis] : [bis, von];
             void ladeVerkaeufe();
           }
         }
       });
 
-      root.querySelector<HTMLFormElement>('#vk-form')!.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const t = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
-        if (!t) return;
+      element<HTMLFormElement>(root, '#vk-form').addEventListener('submit', async (ereignis) => {
+        ereignis.preventDefault();
+        const teil = gewaehlt !== null ? store.teil(gewaehlt) : undefined;
+        if (!teil) return;
         if (menge <= 0) {
           toast('Bitte eine Menge größer als 0 eingeben.', { fehler: true });
           return;
         }
-        const b = await verkaufen(t, menge);
-        if (b) {
+        const buchung = await verkaufen(teil, menge);
+        if (buchung) {
           gewaehlt = null;
           menge = 1;
           suche = '';
@@ -343,7 +392,7 @@ export function verkaufView(): View {
     update() {
       renderEintragen();
       window.clearTimeout(ladeTimer);
-      ladeTimer = window.setTimeout(() => void ladeVerkaeufe(), 120);
+      ladeTimer = window.setTimeout(() => void ladeVerkaeufe(), AUSWERTUNG_VERZOEGERUNG_MS);
     },
     unmount() {
       window.clearTimeout(ladeTimer);

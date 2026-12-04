@@ -68,6 +68,10 @@ Den Demo-Modus erzwingt man auch mit dem Zusatz `?demo` an der Adresse.
 | `npm run dev` | Entwicklungsserver starten |
 | `npm run build` | Typen prüfen (`tsc`) und die Anwendung nach `dist/` bauen |
 | `npm run preview` | Die gebaute Version ansehen |
+| `npm run lint` | Code mit Biome prüfen (Formatierung, Lint-Regeln, Namenskonvention) |
+| `npm run format` | Automatisch behebbare Befunde beheben und den Code formatieren |
+
+Wie der Code geschrieben, formatiert und kommentiert wird, regelt der [Coding-Standard](docs/implementation/coding-standard.md).
 
 ## 4. Bedienung
 
@@ -108,12 +112,14 @@ docs/
   requirements/       Anforderungen (Vision, Stakeholder, Use Cases, User Stories, NFR)
   architecture/       Architekturstil, Komponenten, Architekturentscheidungen (ADRs)
   design/             Klassen- und Sequenzdiagramme, Datenmodell
+  implementation/     Coding-Standard
   testing/            Testkonzept, Akzeptanztests, Testbericht
   traceability.md     Traceability-Matrix
   reflexion.md        Reflexion
 src/                  Quellcode
 tests/                Automatisierte Tests
 supabase/schema.sql   Datenbank: Tabellen, Buchungsfunktionen, Zugriffsrechte
+biome.json            Regeln für Linter und Formatierer (Biome)
 ```
 
 **Aufbau des Quellcodes (`src/`)**
@@ -123,7 +129,7 @@ main.ts               Start und Seitenwechsel
 backend.ts            Zugriff auf Supabase (und Demo-Modus)
 store.ts              Daten im Speicher + Live-Aktualisierung
 views/                Die Seiten: Übersicht, Lagerliste, Bestand ändern, Teil, Kategorien, Verkauf
-ui/                   Bausteine: Kopfzeile, Buchen-Knöpfe, Fenster, Meldungen
+ui/                   Bausteine: Kopfzeile, Buchen-Knöpfe, Fenster, Meldungen, Elementsuche (dom.ts)
 backup.ts             Excel-Sicherung (derzeit nicht in die Oberfläche eingebunden)
 styles.css            Aussehen
 ```

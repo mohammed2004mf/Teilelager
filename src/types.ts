@@ -1,7 +1,23 @@
+/**
+ * Modul: src/types.ts
+ *
+ * Fachliche Datentypen des Teilelagers.
+ *
+ * Die Typen spiegeln die Tabellen in `supabase/schema.sql`. Felder, die direkt
+ * einer Datenbankspalte entsprechen, behalten deren snake_case-Namen, damit
+ * Datenbank und Code ohne Umbenennung zusammenpassen.
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
+/** Vorlage einer Kategorie; sie bestimmt, welche Zusatzfelder ein Teil hat. */
 export type Vorlage = 'standard' | 'oel' | 'filter' | 'reifen';
 
+/** Saison eines Reifens. */
 export type Saison = 'Sommer' | 'Winter' | 'Ganzjahr';
 
+/** Gruppe von Teilen, zum Beispiel „Motoröl“ oder „Reifen“. */
 export interface Kategorie {
   id: number;
   name: string;
@@ -9,6 +25,13 @@ export interface Kategorie {
   sortierung: number;
 }
 
+/**
+ * Ein Lagerartikel.
+ *
+ * `bestand` ändert sich nur über die Datenbankfunktionen `buchen`, `korrigieren`
+ * und `stornieren`; der Client schreibt ihn nie direkt. Die Felder unter
+ * „Öl“, „Filter“ und „Reifen“ sind nur bei Teilen der passenden Vorlage gefüllt.
+ */
 export interface Teil {
   id: number;
   kategorie_id: number;
@@ -35,11 +58,23 @@ export interface Teil {
   geaendert_am: string;
 }
 
-/** Felder, die beim Anlegen/Bearbeiten gesendet werden (ohne Bestand) */
+/** Felder, die beim Anlegen und Bearbeiten gesendet werden. Bestand und Zeitstempel setzt die Datenbank. */
 export type TeilEingabe = Omit<Teil, 'id' | 'bestand' | 'erstellt_am' | 'geaendert_am'>;
 
+/**
+ * Art einer Bestandsänderung.
+ *
+ * Gespeichert werden nur `verkauf` und `storno`; `zugang` und `korrektur`
+ * ändern den Bestand, ohne einen Eintrag in der Tabelle `buchungen` anzulegen.
+ */
 export type BuchungsArt = 'zugang' | 'verkauf' | 'korrektur' | 'storno';
 
+/**
+ * Ergebnis einer Bestandsänderung.
+ *
+ * Ein Verkauf hat eine negative `menge`. Eine Storno-Buchung verweist mit
+ * `storno_von` auf den ursprünglichen Verkauf, der danach `storniert = true` hat.
+ */
 export interface Buchung {
   id: number;
   teil_id: number | null;
@@ -55,11 +90,15 @@ export interface Buchung {
   erstellt_am: string;
 }
 
+/** Vertrag jeder Seite. `main.ts` behandelt alle Seiten über diese Schnittstelle gleich. */
 export interface View {
-  /** Baut die Seite einmal auf */
+  /**
+   * Baut die Seite einmal in `root` auf und registriert die Ereignisse.
+   * @param root Container, in den die Seite gezeichnet wird.
+   */
   mount(root: HTMLElement): void;
-  /** Wird aufgerufen, wenn sich Daten geändert haben (z. B. durch den anderen PC) */
+  /** Aktualisiert die Anzeige, nachdem sich der Datenstand geändert hat (auch durch ein anderes Gerät). */
   update(): void;
-  /** Aufräumen beim Verlassen der Seite */
+  /** Räumt beim Verlassen der Seite auf, zum Beispiel Zeitgeber. Optional. */
   unmount?(): void;
 }

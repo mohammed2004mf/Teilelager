@@ -1,22 +1,37 @@
+/**
+ * Modul: src/main.ts
+ *
+ * Einstiegspunkt der Anwendung.
+ *
+ * Startet das Laden der Daten und die Live-Aktualisierung, ordnet der Adresse
+ * (`#/verkauf`, `#/lager`, …) die passende Seite zu und zeichnet sie neu, wenn
+ * der Store eine Änderung meldet.
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import './styles.css';
 import { store } from './store';
 import type { View } from './types';
-import { layoutHtml, type Bereich, type LagerSeite } from './ui/layout';
+import { type Bereich, type LagerSeite, layoutHtml } from './ui/layout';
 import { verbindeThemeKnoepfe } from './ui/theme';
 import { esc, fehlerText } from './util';
-import { uebersichtView } from './views/uebersicht';
-import { lagerlisteView } from './views/lagerliste';
-import { zugangView } from './views/zugang';
-import { teilFormView } from './views/teilForm';
 import { kategorienView } from './views/kategorien';
+import { lagerlisteView } from './views/lagerliste';
+import { teilFormView } from './views/teilForm';
+import { uebersichtView } from './views/uebersicht';
 import { verkaufView } from './views/verkauf';
+import { zugangView } from './views/zugang';
 
 const app = document.getElementById('app') as HTMLElement;
 
 let aktuell: View | null = null;
 let aktuellerLayoutSchluessel = '';
+/** `true`, wenn ein Neuzeichnen aufgeschoben wurde, weil gerade ein Mengenfeld bearbeitet wird. */
 let ausstehend = false;
 
+/** Ergebnis der Auswertung einer Adresse: Bereich der Navigation, Seite, Seitenfabrik und Titel. */
 interface Route {
   bereich: Bereich;
   seite: LagerSeite;
@@ -24,6 +39,12 @@ interface Route {
   titel: string;
 }
 
+/**
+ * Ordnet dem Teil der Adresse nach `#` eine Seite zu.
+ *
+ * @param hash Wert von `location.hash`, zum Beispiel `#/zugang/5`.
+ * @returns Die Route; bei unbekannter Adresse die Übersicht.
+ */
 function route(hash: string): Route {
   const pfad = (hash.replace(/^#/, '').split('?')[0] ?? '') || '/';
   const teile = pfad.split('/').filter(Boolean);
@@ -34,7 +55,12 @@ function route(hash: string): Route {
       return { bereich: 'lager', seite: 'lager', view: lagerlisteView, titel: 'Lagerliste' };
     case 'zugang': {
       const id = Number(teile[1]);
-      return { bereich: 'lager', seite: 'zugang', view: () => zugangView(Number.isFinite(id) ? id : null), titel: 'Bestand ändern' };
+      return {
+        bereich: 'lager',
+        seite: 'zugang',
+        view: () => zugangView(Number.isFinite(id) ? id : null),
+        titel: 'Bestand ändern',
+      };
     }
     case 'teil': {
       const id = teile[1] === 'neu' || !teile[1] ? null : Number(teile[1]);
@@ -54,25 +80,31 @@ function route(hash: string): Route {
   }
 }
 
+/** Räumt die alte Seite auf und baut die Seite zur aktuellen Adresse auf. */
 function zeigeSeite(): void {
   aktuell?.unmount?.();
   aktuell = null;
   ausstehend = false;
-  const r = route(location.hash);
-  const schluessel = `${r.bereich}|${r.seite}`;
+  const aktuelleRoute = route(location.hash);
+  const schluessel = `${aktuelleRoute.bereich}|${aktuelleRoute.seite}`;
   if (schluessel !== aktuellerLayoutSchluessel || !document.getElementById('seite')) {
-    app.innerHTML = layoutHtml(r.bereich, r.seite);
+    app.innerHTML = layoutHtml(aktuelleRoute.bereich, aktuelleRoute.seite);
     aktuellerLayoutSchluessel = schluessel;
   }
   const seite = document.getElementById('seite') as HTMLElement;
   seite.innerHTML = '';
-  document.title = `${r.titel} · Teilelager`;
-  aktuell = r.view();
+  document.title = `${aktuelleRoute.titel} · Teilelager`;
+  aktuell = aktuelleRoute.view();
   aktuell.mount(seite);
   window.scrollTo(0, 0);
 }
 
-/** Nicht neu zeichnen, während jemand in einem Feld tippt – erst danach */
+/**
+ * Zeichnet die aktuelle Seite nach einer Datenänderung neu.
+ *
+ * Steht der Cursor in einem Mengenfeld, wird das Neuzeichnen bis zum Verlassen
+ * des Feldes aufgeschoben, damit eine halb eingegebene Zahl nicht verloren geht.
+ */
 function aktualisiere(): void {
   if (!aktuell) return;
   const fokus = document.activeElement as HTMLElement | null;
@@ -84,15 +116,19 @@ function aktualisiere(): void {
   aktuell.update();
 }
 
+/** Wartezeit nach dem Verlassen eines Feldes: Der Fokus soll erst auf das nächste Feld wechseln, bevor neu gezeichnet wird. */
+const FOKUS_WECHSEL_MS = 50;
+
 document.addEventListener('focusout', () => {
   window.setTimeout(() => {
     if (ausstehend) {
       ausstehend = false;
       aktualisiere();
     }
-  }, 50);
+  }, FOKUS_WECHSEL_MS);
 });
 
+/** Lädt die Daten, startet die Live-Aktualisierung und zeigt die erste Seite; bei einem Fehler erscheint eine Meldung mit dem Knopf „Neu laden“. */
 async function starteApp(): Promise<void> {
   try {
     // Ohne Anmeldung: direkt laden (Wunsch der Werkstatt)
@@ -102,8 +138,8 @@ async function starteApp(): Promise<void> {
     window.removeEventListener('hashchange', zeigeSeite);
     window.addEventListener('hashchange', zeigeSeite);
     zeigeSeite();
-  } catch (e) {
-    app.innerHTML = `<div class="boot boot-fehler"><p><strong>Fehler beim Laden.</strong></p><p>${esc(fehlerText(e))}</p>
+  } catch (fehler) {
+    app.innerHTML = `<div class="boot boot-fehler"><p><strong>Fehler beim Laden.</strong></p><p>${esc(fehlerText(fehler))}</p>
       <p><button class="btn btn-primaer" type="button" data-neu-laden>Neu laden</button></p></div>`;
     app.querySelector('[data-neu-laden]')?.addEventListener('click', () => location.reload());
   }
