@@ -6,25 +6,25 @@ title Verteilungsdiagramm Teilelager
 
 node "PC oder Handy des Inhabers" <<device>> as Geraet {
   node "Webbrowser" <<execution environment>> as Browser {
-    artifact "Teilelager-Webanwendung\n(index.html, assets/*.js, assets/*.css,\nmanifest.webmanifest)" as WebApp
+    artifact "Teilelager-Webanwendung\n(index.html, assets/*.js, assets/*.css,\nmanifest.webmanifest)" as WebApp <<artifact>>
   }
 }
 
 node "Vercel" <<Hosting / CDN>> as Vercel {
-  artifact "dist/\n(gebaute Webanwendung)" as Dist
+  artifact "dist/\n(gebaute Webanwendung)" as Dist <<artifact>>
 }
 
 node "Supabase" <<Cloud-Dienst>> as Supabase {
   node "API-Gateway" <<execution environment>> as Gateway {
-    artifact "REST-Schnittstelle" as RestArt
-    artifact "Realtime-Dienst" as RtArt
+    artifact "REST-Schnittstelle" as RestArt <<artifact>>
+    artifact "Realtime-Dienst" as RtArt <<artifact>>
   }
   node "PostgreSQL-Datenbank" <<database server>> as Pg {
-    artifact "schema.sql\n(Tabellen, Funktionen,\nZugriffsregeln)" as Schema
+    artifact "schema.sql\n(Tabellen, Funktionen,\nZugriffsregeln)" as Schema <<artifact>>
   }
 }
 
-Browser -down- Vercel : HTTPS\n(Laden der Anwendung)
-Browser -right- Gateway : HTTPS (REST, Datenbankfunktionen)\nWSS (WebSocket, Änderungsereignisse)
-Gateway -down- Pg : PostgreSQL-Protokoll\n(SQL)
+Browser -down-> Vercel : HTTPS\n(Laden der Anwendung)
+Browser -right-> Gateway : HTTPS (REST, Datenbankfunktionen)\nWSS (WebSocket, Änderungsereignisse)
+Gateway -down-> Pg : PostgreSQL-Protokoll\n(SQL)
 @enduml

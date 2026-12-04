@@ -4,17 +4,18 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam classAttributeIconSize 0
 hide empty methods
+hide circle
 title Klassendiagramm Teilelager – Fachklassen (src/types.ts)
 
 class Kategorie <<entity>> {
-  +id: number {readOnly}
+  +id: number
   +name: string
   +vorlage: Vorlage
   +sortierung: number
 }
 
 class Teil <<entity>> {
-  +id: number {readOnly}
+  +id: number
   +kategorie_id: number
   +bezeichnung: string
   +marke: string [0..1]
@@ -23,8 +24,8 @@ class Teil <<entity>> {
   +lieferant: string [0..1]
   +lagerort: string [0..1]
   +fahrzeuge: string [0..1]
-  +einheit: Stück|Packung = Stück
-  +bestand: number {readOnly}
+  +einheit: Stück|Packung
+  +bestand: number
   .. Öl / Flüssigkeit ..
   +viskositaet: string [0..1]
   +freigabe: string [0..1]
@@ -39,12 +40,12 @@ class Teil <<entity>> {
   +saison: Saison [0..1]
   +dot: string [0..1]
   ..
-  +erstellt_am: string {readOnly}
-  +geaendert_am: string {readOnly}
+  +erstellt_am: string
+  +geaendert_am: string
 }
 
 class Buchung <<entity>> {
-  +id: number {readOnly}
+  +id: number
   +teil_id: number [0..1]
   +teil_bezeichnung: string
   +kategorie_name: string [0..1]
@@ -53,9 +54,9 @@ class Buchung <<entity>> {
   +bestand_nachher: number [0..1]
   +person: string
   +notiz: string [0..1]
-  +storniert: boolean = false
+  +storniert: boolean
   +storno_von: number [0..1]
-  +erstellt_am: string {readOnly}
+  +erstellt_am: string
 }
 
 enum Vorlage <<enumeration>> {
@@ -80,9 +81,6 @@ Kategorie "1" -- "0..*" Teil : ordnet ein ▼
 Teil "0..1" -- "0..*" Buchung : ▲ verändert Bestand
 Buchung "0..1\noriginal" -- "0..1\ngegenbuchung" Buchung : storniert
 
-Kategorie ..> Vorlage
-Teil ..> Saison
-Buchung ..> BuchungsArt
 
 note right of Teil
   bestand ändert sich nur über

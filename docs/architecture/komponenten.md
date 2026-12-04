@@ -1,7 +1,7 @@
 # Komponenten, Verteilung und Pakete
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 27.11.2026 (Entwurf, am Quellcode geprüft)
+**Stand:** 04.12.2026 (am Quellcode und an den Vorlesungsfolien geprüft)
 **Issue:** #7
 
 Wie in der Vorlesung wird die Architektur mit drei UML-Diagrammen dokumentiert:
@@ -22,10 +22,10 @@ Die Diagramme sind mit PlantUML erstellt. Quelltexte (`.puml`) und erzeugte Bild
 
 | Element | Darstellung | Im Diagramm |
 |---|---|---|
-| Komponente | Rechteck mit Komponentensymbol | Seiten, Buchungsablauf, Datenstand, Datenzugriff; auf dem Server REST, Live-Kanal, PostgreSQL |
-| Bereitgestellte Schnittstelle | Kreis („Lollipop“) | `IBuchung`, `IDatenstand`, `Backend`, `REST-API`, `Änderungsereignisse` |
+| Komponente | Rechteck mit `«component»` und Komponentensymbol | Seiten, Buchungsablauf, Datenstand, Datenzugriff; auf dem Server REST, Live-Kanal, PostgreSQL |
+| Bereitgestellte Schnittstelle | Kreis („Lollipop“) | `IBuchung`, `IDatenstand`, `IDialoge`, `Backend`, `REST-API`, `Änderungsereignisse` |
 | Benötigte Schnittstelle | Halbkreis („Socket“) | zum Beispiel benötigen die Seiten `IBuchung` und `IDatenstand` |
-| Abhängigkeit | gestrichelter Pfeil vom Abhängigen zum Genutzten | REST und Live-Kanal hängen von PostgreSQL ab |
+| Abhängigkeit | gestrichelter Pfeil mit `«use»` vom Abhängigen zum Genutzten | REST und Live-Kanal hängen von PostgreSQL ab |
 | Port | kleines Quadrat am Rand | „Netz“ am Rand des Clients: einziger Übergang zum Server |
 
 **Komponenten**
@@ -45,12 +45,13 @@ Die Diagramme sind mit PlantUML erstellt. Quelltexte (`.puml`) und erzeugte Bild
 | Schnittstelle | Anbieter | Nutzer | Operationen |
 |---|---|---|---|
 | `IBuchung` | Buchungsablauf | Seiten | `verkaufen(teil, menge)`, `zugang(teil, menge)`, `stornierenMitMeldung(buchung)` |
+| `IDialoge` | Seiten (ui-Bausteine `ui/modal.ts`, `ui/toast.ts`) | Buchungsablauf | `frage(optionen)`, `toast(text, optionen)` |
 | `IDatenstand` | Datenstand | Seiten, Buchungsablauf | `laden()`, `starteLive()`, `abonnieren(hoerer)`, `teil(id)`, `kategorie(id)`, `uebernehmeBuchung(buchung)`, Felder `teile`, `kategorien` |
-| `Backend` | Datenzugriff | Seiten, Buchungsablauf, Datenstand | `kategorien()`, `teile()`, `buchungen(filter)`, `teilAnlegen`, `teilAendern`, `teilLoeschen`, `kategorieAnlegen`, `kategorieUmbenennen`, `kategorieLoeschen`, `buchen`, `korrigieren`, `stornieren`, `aufAenderungen(cb)` |
+| `Backend` | Datenzugriff | Seiten, Buchungsablauf, Datenstand | `kategorien()`, `teile()`, `buchungen(filter)`, `teilAnlegen`, `teilAendern`, `teilLoeschen`, `kategorieAnlegen`, `kategorieUmbenennen`, `kategorieLoeschen`, `buchen`, `korrigieren`, `stornieren`, `aufAenderungen(cb)`; außerdem die seit ADR-006 ungenutzten Anmeldeoperationen `aktuelleEmail`, `anmelden`, `abmelden`, `beiAbmeldung` |
 | `REST-API` | Supabase | Datenzugriff | Tabellen `kategorien`, `teile`, `buchungen`; Funktionen `buchen`, `korrigieren`, `stornieren` (über `POST /rest/v1/rpc/…`) |
 | `Änderungsereignisse` | Supabase | Datenzugriff | Ereignis `postgres_changes` für `kategorien`, `teile`, `buchungen` |
 
-Hinweis: `Backend` ist im Code eine echte TypeScript-Schnittstelle (`interface Backend` in `backend.ts`). `IBuchung` und `IDatenstand` sind im Code keine eigenen Typen; sie stehen für die öffentlichen Funktionen von `ui/buchung.ts` bzw. die öffentlichen Methoden des Objekts `store`.
+Hinweis: `Backend` ist im Code eine echte TypeScript-Schnittstelle (`interface Backend` in `backend.ts`). `IBuchung`, `IDatenstand` und `IDialoge` sind im Code keine eigenen Typen; sie stehen für die öffentlichen Funktionen von `ui/buchung.ts`, die öffentlichen Methoden des Objekts `store` bzw. die Funktionen von `ui/modal.ts` und `ui/toast.ts`. `IDialoge` zeigt, dass der Buchungsablauf Bausteine der Präsentation nutzt (Abhängigkeit nach oben, siehe `architekturstil.md`).
 
 Die Verbindung von den Seiten direkt zu `Backend` ist die bewusst gelockerte Schichtung (siehe `architekturstil.md` und `strukturen.md`).
 
@@ -78,20 +79,20 @@ Die Verbindung von den Seiten direkt zu `Backend` ist die bewusst gelockerte Sch
 | Webbrowser | API-Gateway | WSS (WebSocket über TLS) | Empfang der Änderungsereignisse |
 | API-Gateway | PostgreSQL-Datenbank | PostgreSQL-Protokoll (SQL) | Zugriff auf Tabellen und Funktionen |
 
-Die Pfade zwischen Browser und API-Gateway sind im Diagramm zu einer Verbindung mit beiden Protokollen zusammengefasst. Die innere Aufteilung von Supabase (API-Gateway und Datenbank) folgt der Dokumentation des Dienstes; sie wird von Supabase betrieben und ist nicht Teil dieses Projekts.
+Wie auf Folie 52 tragen Artefakte `«artifact»` und das Dokumentsymbol; die Kommunikationspfade sind mit dem Protokoll beschriftet und zeigen als Pfeil vom anfragenden zum antwortenden Knoten. Die Pfade zwischen Browser und API-Gateway sind im Diagramm zu einer Verbindung mit beiden Protokollen zusammengefasst. Die innere Aufteilung von Supabase (API-Gateway und Datenbank) folgt der Dokumentation des Dienstes; sie wird von Supabase betrieben und ist nicht Teil dieses Projekts.
 
 ## 3 Paketdiagramm
 
 ![Paketdiagramm](diagramme/paketdiagramm.svg)
 
-Die Pakete sind **architekturbasiert nach Schichten** gegliedert, wie in der Vorlesung als Strukturierungsprinzip genannt. Abhängigkeiten sind gestrichelte Pfeile mit `<<import>>` bzw. `<<use>>`.
+Die Pakete sind **architekturbasiert nach Schichten** gegliedert, wie in der Vorlesung als Strukturierungsprinzip genannt. Wie auf Folie 53 enthalten die Pakete die Modellelemente (hier die Module als Klassen mit `«module»`), und die Abhängigkeiten zwischen den Paketen sind mit einem Verb beschriftet, das sagt, wofür das Paket das andere nutzt. Abhängigkeiten sind gestrichelte Pfeile wie im Komponentendiagramm (Folie 50).
 
 | Paket | Inhalt | Nutzt |
 |---|---|---|
 | Präsentation | `main.ts`, `views/*`, `ui/layout.ts`, `ui/modal.ts`, `ui/toast.ts`, `ui/theme.ts`, `styles.css` | Anwendung, Datenzugriff (gelockert), Querschnitt |
-| Anwendung | `store.ts`, `ui/buchung.ts` | Datenzugriff, Querschnitt, Präsentation (siehe unten) |
+| Anwendung | `store.ts`, `ui/buchung.ts`, `backup.ts` (ungenutzt) | Datenzugriff, Querschnitt, Präsentation (siehe unten) |
 | Datenzugriff | `backend.ts`, `supabase.ts`, `config.ts` | Querschnitt, Server |
 | Querschnitt | `types.ts`, `util.ts` | – |
 | Server | `supabase/schema.sql` | – |
 
-**Abweichung von der strikten Schichtung:** `ui/buchung.ts` (Anwendung) nutzt die Dialoge und Meldungen aus `ui/modal.ts` und `ui/toast.ts` (Präsentation). Das ist eine Abhängigkeit nach oben und im Diagramm eingezeichnet. Sie entsteht, weil der Buchungsablauf bei zu wenig Bestand selbst eine Rückfrage stellt. Nicht dargestellt ist `backup.ts`, das nicht mehr eingebunden ist (technische Schuld, siehe `architekturstil.md`).
+**Abweichung von der strikten Schichtung:** `ui/buchung.ts` (Anwendung) nutzt die Dialoge und Meldungen aus `ui/modal.ts` und `ui/toast.ts` (Präsentation). Das ist eine Abhängigkeit nach oben und im Diagramm eingezeichnet. Sie entsteht, weil der Buchungsablauf bei zu wenig Bestand selbst eine Rückfrage stellt. `backup.ts` ist eingezeichnet und als ungenutzt markiert; es importiert unter anderem `views/kategorien.ts`, ist aber selbst nirgends mehr eingebunden (technische Schuld, siehe `architekturstil.md`).

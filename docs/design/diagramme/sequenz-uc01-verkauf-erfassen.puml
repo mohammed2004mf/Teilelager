@@ -6,7 +6,7 @@ skinparam sequenceMessageAlign left
 hide footbox
 mainframe sd Verkauf erfassen (UC-01)
 
-actor ":Inhaber" as I
+participant ":Inhaber" as I
 participant ":VerkaufView" as V
 participant ":buchung" as B
 participant ":modal" as M
@@ -14,7 +14,7 @@ participant ":toast" as T
 participant ":Store" as S
 participant ":main" as Main
 participant ":SupabaseBackend" as BE
-database ":PostgreSQL\n(Supabase)" as DB
+participant ":PostgreSQL\n(Supabase)" as DB
 
 I -> V : Teil suchen und auswählen
 V -> S : teil(id)
@@ -27,47 +27,44 @@ alt menge <= 0
 else menge > 0
   V -> B : verkaufen(t, menge)
   activate B
-  alt menge > t.bestand
+  opt menge > t.bestand
     B -> M : frage("Nicht genug auf Lager", ja: "Trotzdem verkaufen")
     M -> I : Warnung mit Bestand danach anzeigen
     I -> M : Antwort
     M --> B : ok
-    break ok = false (Inhaber bricht ab)
+  end
+  alt abgebrochen (ok = false)
+    B --> V : null
+  else Bestand reicht oder Verkauf bestätigt
+    B -> BE : buchen(t.id, "verkauf", menge)
+    BE -> DB : POST /rest/v1/rpc/buchen
+    activate DB
+    DB -> DB : update teile set bestand = bestand − menge\n(sperrt die Zeile des Teils)
+    DB -> DB : insert into buchungen (art = verkauf)
+    alt Speichern erfolgreich
+      DB --> BE : Buchung mit bestand_nachher
+      deactivate DB
+      BE --> B : b
+      B -> S : uebernehmeBuchung(b)
+      S -> S : Bestand von t = b.bestand_nachher
+      S -> S : melde("buchungen")
+      S -> Main : registrierten Hörer aufrufen
+      Main -> Main : aktualisiere()
+      opt kein Mengenfeld im Fokus
+        Main -> V : update()
+      end
+      B --> V : b
+      V -> V : Formular zurücksetzen
+      V -> BE : buchungen(nur Verkäufe im Zeitraum)
+      BE --> V : verkaeufe
+      ref over S, DB : Live-Aktualisierung
+    else Fehler (zum Beispiel keine Verbindung)
+      DB --> BE : Fehler
+      BE --> B : Fehler (Exception)
+      B -> T : toast(fehlerText, fehler)
       B --> V : null
     end
   end
-  B -> BE : buchen(t.id, "verkauf", menge)
-  BE -> DB : POST /rest/v1/rpc/buchen
-  activate DB
-  DB -> DB : update teile set bestand = bestand − menge\n(sperrt die Zeile des Teils)
-  DB -> DB : insert into buchungen (art = verkauf)
-  alt Speichern erfolgreich
-    DB --> BE : Buchung mit bestand_nachher
-    deactivate DB
-    BE --> B : b
-    B -> S : uebernehmeBuchung(b)
-    S -> S : Bestand von t = b.bestand_nachher
-    S -> Main : melde("buchungen")
-    Main -> V : update()
-    B --> V : b
-    V -> V : Formular zurücksetzen
-    V -> BE : buchungen(nur Verkäufe im Zeitraum)
-    BE --> V : verkaeufe
-  else Fehler (zum Beispiel keine Verbindung)
-    DB --> BE : Fehler
-    BE --> B : Fehler (Exception)
-    B -> T : toast(fehlerText, fehler)
-    B --> V : null
-  end
   deactivate B
 end
-
-== Live-Aktualisierung (asynchron, auf allen verbundenen Geräten) ==
-DB ->> BE : postgres_changes (teile, buchungen)
-BE ->> S : Änderung gemeldet (Tabelle)
-S -> S : planeNachladen(tabelle)\n(Ereignisse innerhalb 150 ms bündeln)
-S -> BE : teile()
-BE --> S : Teile mit aktuellem Bestand
-S -> Main : melde(tabelle)
-Main -> V : update()
 @enduml
