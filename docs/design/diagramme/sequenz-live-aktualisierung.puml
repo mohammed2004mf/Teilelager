@@ -1,0 +1,26 @@
+@startuml sequenz-live-aktualisierung
+!pragma teoz true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign left
+hide footbox
+mainframe sd Live-Aktualisierung
+
+participant ":PostgreSQL\n(Supabase)" as DB
+participant ":SupabaseBackend" as BE
+participant ":Store" as S
+participant ":main" as Main
+participant ":View\n(angezeigte Seite)" as V
+
+DB ->> BE : postgres_changes (teile, buchungen)
+BE ->> S : Änderung gemeldet (Tabelle)
+S -> S : planeNachladen(tabelle)\n(Ereignisse innerhalb 150 ms bündeln)
+S -> BE : teile()
+BE --> S : Teile mit aktuellem Bestand
+S -> S : melde(tabelle)
+S -> Main : registrierten Hörer aufrufen
+Main -> Main : aktualisiere()
+opt kein Mengenfeld im Fokus
+  Main -> V : update()
+end
+@enduml

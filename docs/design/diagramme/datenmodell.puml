@@ -1,0 +1,85 @@
+@startuml datenmodell
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+title Datenmodell Teilelager (supabase/schema.sql) – UML-Klassendiagramm
+
+class kategorien <<table>> {
+  +id: bigint {PK, readOnly}
+  +name: text {unique}
+  +vorlage: text = 'standard'
+  +sortierung: integer = 100
+  {field} +erstellt_am: timestamptz = now()
+}
+
+class teile <<table>> {
+  +id: bigint {PK, readOnly}
+  +kategorie_id: bigint {FK}
+  +bezeichnung: text
+  +artikelnummer: text [0..1]
+  +ean: text [0..1]
+  +lieferant: text [0..1]
+  +lagerort: text [0..1]
+  +fahrzeuge: text [0..1]
+  +einheit: text = 'Stück'
+  +bestand: integer = 0
+  +marke: text [0..1]
+  .. Vorlage oel ..
+  +viskositaet: text [0..1]
+  +freigabe: text [0..1]
+  +gebinde: text [0..1]
+  .. Vorlage filter ..
+  +hersteller: text [0..1]
+  .. Vorlage reifen ..
+  +breite: integer [0..1]
+  +hoehe: integer [0..1]
+  +zoll: text [0..1]
+  +reifen_index: text [0..1]
+  +saison: text [0..1]
+  +dot: text [0..1]
+  ..
+  {field} +erstellt_am: timestamptz = now()
+  {field} +geaendert_am: timestamptz = now()
+}
+
+class buchungen <<table>> {
+  +id: bigint {PK, readOnly}
+  +teil_id: bigint [0..1] {FK}
+  +teil_bezeichnung: text
+  +kategorie_name: text [0..1]
+  +art: text
+  +menge: integer
+  +bestand_nachher: integer [0..1]
+  +person: text
+  +notiz: text [0..1]
+  +storniert: boolean = false
+  +storno_von: bigint [0..1] {FK}
+  {field} +erstellt_am: timestamptz = now()
+}
+
+kategorien "1" -- "0..*" teile : ordnet ein ▼
+note on link
+  kategorie_id
+  on delete restrict
+end note
+
+teile "0..1" -- "0..*" buchungen : ▲ betrifft
+note on link
+  teil_id
+  on delete set null
+end note
+
+buchungen "0..1\noriginal" -- "0..*\ngegenbuchung" buchungen : storniert
+
+note right of teile
+  {bestand nur über die Funktionen
+   buchen, korrigieren, stornieren}
+end note
+note bottom of buchungen
+  {art in (zugang, verkauf, korrektur, storno);
+   gespeichert werden nur verkauf und storno}
+end note
+@enduml

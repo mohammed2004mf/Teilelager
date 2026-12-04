@@ -1,7 +1,7 @@
 # Klassendiagramm
 
 **Produkt:** Teilelager – Lager und Verkauf für die Werkstatt
-**Stand:** 30.11.2026 (Entwurf, am Quellcode geprüft)
+**Stand:** 04.12.2026 (am Quellcode und an den Vorlesungsfolien geprüft)
 **Issue:** #10
 
 Das Klassendiagramm konkretisiert die Architektur (`docs/architecture/`) auf der Ebene von Klassen und Modulen: Attribute, Operationen und Beziehungen. Alle Angaben sind am Quellcode in `src/` geprüft. Ein Modell ist verkürzt und zweckgebunden. Das Diagramm zeigt deshalb die zentralen Klassen und Module, nicht jede Hilfsfunktion.
@@ -17,9 +17,10 @@ Die Notation folgt den Folien zum Softwaredesign:
 - **Attribute:** `[Sichtbarkeit] name : Typ [Multiplizität] [= Default] [{Eigenschaft}]`
 - **Operationen:** `[Sichtbarkeit] name(Parameter) : Rückgabetyp`
 - **Beziehungen:**
-  - Assoziation mit Name, Leserichtung und Multiplizitäten
+  - Assoziation mit Name (Verb), Leserichtung (► bzw. ▼/▲) und Multiplizitäten; ohne Angabe gilt die Multiplizität 1 (Folie 30)
+  - Wer einen anderen aufruft, ist mit ihm über eine **gerichtete Assoziation** verbunden, denn eine Nachricht setzt eine Assoziation voraus (Folie 27). So zeigt es auch die MVC-Struktur auf Folie 46 („updates“, „notifies“).
   - Realisierung eines Interfaces als gestrichelter Pfeil mit leerer Spitze
-  - Abhängigkeit als gestrichelter Pfeil mit `«use»`
+- **Klassen:** Name mit Stereotyp, darunter Attribute und Operationen (Folie 18). Interfaces tragen `«interface»`, Aufzählungen `«enumeration»`. Die Kreissymbole von PlantUML sind ausgeblendet, damit die Darstellung den Folien entspricht.
 
 **Abweichung: Module als Klassen.** Teilelager ist in TypeScript geschrieben und nutzt überwiegend **Module** statt Klassen. Eine Seite ist zum Beispiel eine Funktion `verkaufView()`, die ein Objekt mit `mount`, `update` und `unmount` zurückgibt. Echte Klassen bzw. Typen sind `Store` und die Interfaces `View` und `Backend`. Damit das Diagramm trotzdem den Aufbau zeigt, gelten folgende Regeln:
 
@@ -47,7 +48,7 @@ Quelltext: [`diagramme/klassendiagramm-anwendung.puml`](diagramme/klassendiagram
 |---|---|---|
 | `main` «module» | `main.ts` | Startet die Anwendung und wählt anhand der Adresse (`#/verkauf`, `#/lager` …) die Seite aus (`route`). Es zeigt genau eine Seite an und zeichnet sie neu, wenn der Datenstand sich ändert. Während einer Eingabe in ein Mengenfeld wartet es damit (`ausstehend`). |
 | `View` «interface» | `types.ts` | Vertrag jeder Seite: `mount` baut die Seite auf, `update` aktualisiert sie nach Datenänderungen, `unmount` räumt beim Verlassen auf. |
-| `UebersichtView`, `LagerlisteView`, `ZugangView`, `TeilFormView`, `KategorienView`, `VerkaufView` «module» | `views/*.ts` | Je eine Seite. Ihr Zustand (Suchtext, gewähltes Teil, Menge, Zeitraum) liegt privat in der Seitenfunktion. Gezeigt sind nur die Attribute der beiden Seiten, die in den Sequenzdiagrammen vorkommen. |
+| `UebersichtView`, `LagerlisteView`, `ZugangView`, `TeilFormView`, `KategorienView`, `VerkaufView` «module» | `views/*.ts` | Je eine Seite. Ihr Zustand (Suchtext, gewähltes Teil, Menge, Zeitraum) liegt privat in der Seitenfunktion. Attribute sind nur für `VerkaufView` und `ZugangView` gezeigt: `VerkaufView` kommt in beiden Sequenzdiagrammen vor, `ZugangView` steht für den Zugang (UC-03) mit derselben Struktur aus Suche, Auswahl und Menge. |
 | `buchung` «module» | `ui/buchung.ts` | Gemeinsamer Buchungsablauf für Verkauf, Zugang und Rückgängig: Menge prüfen, bei zu wenig Bestand nachfragen, buchen, Datenstand aktualisieren, Fehler melden. Liefert außerdem die gemeinsame Darstellung einer Teilezeile mit „−“ und „+“. |
 | `modal`, `toast` «module» | `ui/modal.ts`, `ui/toast.ts` | Rückfrage-Fenster und kurze Meldungen |
 | `Store` | `store.ts` | Datenstand im Client: hält Kategorien und Teile, lädt sie über `Backend` und lädt nach Änderungsmeldungen gebündelt nach (150 ms). Er übernimmt den neuen Bestand nach einer eigenen Buchung und benachrichtigt angemeldete Hörer. Es gibt genau eine Instanz (`store`). |
@@ -63,10 +64,12 @@ Quelltext: [`diagramme/klassendiagramm-anwendung.puml`](diagramme/klassendiagram
 | `main` → `View` (1 zu 0..1) | gerichtete Assoziation „zeigt an“ | `main` hält in `aktuell` höchstens eine angezeigte Seite. |
 | `main` → `Store` (1 zu 1) | gerichtete Assoziation „abonniert“ | `main` meldet sich mit `store.abonnieren` an und ruft bei jeder Meldung `aktualisiere` auf. |
 | Seiten → `View` | Realisierung | Alle sechs Seiten erfüllen den Vertrag `View`; `main` behandelt sie gleich. |
-| Seiten → `buchung` | Abhängigkeit `«use»` | Übersicht, Lagerliste, Bestand ändern und Verkauf buchen über den gemeinsamen Ablauf. |
+| Seiten → `buchung` | gerichtete Assoziation „bucht über“ | Übersicht, Lagerliste, Bestand ändern und Verkauf buchen über den gemeinsamen Ablauf. |
+| Seiten → `Store` | gerichtete Assoziation „liest“ | Alle sechs Seiten lesen Kategorien und Teile aus dem Datenstand. |
+| `ZugangView`, `TeilFormView`, `KategorienView` → `modal`; `ZugangView`, `TeilFormView`, `KategorienView`, `VerkaufView` → `toast` | gerichtete Assoziationen „fragt nach über“ und „meldet über“ | Rückfragen und Meldungen direkt aus den Seiten |
 | `Store` → `Backend` (1 zu 1) | gerichtete Assoziation „lädt über“ | `Store` kennt nur die Abstraktion `Backend`, nicht ihre Umsetzung. |
-| `buchung` → `Backend`, `Store`, `modal`, `toast` | Abhängigkeit `«use»` | Buchen, Datenstand aktualisieren, nachfragen, melden |
-| `VerkaufView`, `ZugangView`, `TeilFormView`, `KategorienView` → `Backend` | Abhängigkeit `«use»` | direkter Zugriff am Datenstand vorbei (gelockerte Schichtung, siehe `docs/architecture/architekturstil.md`) |
+| `buchung` → `Backend`, `Store`, `modal`, `toast` | gerichtete Assoziationen „bucht über“, „übernimmt Buchung in“, „fragt nach über“, „meldet über“ | Buchen, Datenstand aktualisieren, nachfragen, melden |
+| `VerkaufView`, `ZugangView`, `TeilFormView`, `KategorienView` → `Backend` | gerichtete Assoziationen „liest Verkäufe über“, „korrigiert über“, „speichert … über“ | direkter Zugriff am Datenstand vorbei (gelockerte Schichtung, siehe `docs/architecture/architekturstil.md`) |
 | `SupabaseBackend`, `DemoBackend` → `Backend` | Realisierung | zwei austauschbare Umsetzungen, Auswahl beim Start über `istDemoModus` |
 
 ## 3 Fachklassen
@@ -80,8 +83,8 @@ Die Fachklassen sind in `types.ts` als TypeScript-Interfaces festgelegt und trag
 | Klasse | Bedeutung |
 |---|---|
 | `Kategorie` | Gruppe von Teilen mit einer Vorlage, die bestimmt, welche Zusatzfelder ihre Teile haben |
-| `Teil` | Ein Artikel im Lager. Die Marke gilt für alle Teile. Die übrigen vorlagenspezifischen Zusatzfelder sind nach Vorlage gruppiert (Öl/Flüssigkeit, Filter, Reifen) und nur bei passender Vorlage belegt. `bestand` ist für den Client `{readOnly}`: Er ändert sich nur über Buchungen. |
-| `Buchung` | Eine Bestandsänderung (Zugang, Verkauf, Korrektur oder Storno) mit Menge, Bestand danach und Zeitpunkt. `teil_bezeichnung` und `kategorie_name` werden beim Buchen kopiert, damit ein Verkauf auch nach dem Löschen des Teils lesbar bleibt (US-03). |
+| `Teil` | Ein Artikel im Lager. Die Marke gilt für alle Teile. Die übrigen vorlagenspezifischen Zusatzfelder sind nach Vorlage gruppiert (Öl/Flüssigkeit, Filter, Reifen) und nur bei passender Vorlage belegt. Im Code sind die Attribute nicht als `readonly` deklariert; dass `bestand` sich nur über Buchungen ändert, setzen die Datenbankfunktionen und Zugriffsrechte durch (Notiz im Diagramm). |
+| `Buchung` | Ergebnis einer Bestandsänderung mit Menge, Bestand danach und Zeitpunkt. Die Datenbankfunktionen liefern für alle vier Arten (Zugang, Verkauf, Korrektur, Storno) eine `Buchung` zurück, gespeichert werden aber nur Verkäufe und ihre Gegenbuchungen (siehe [Datenmodell](datenmodell.md)). `teil_bezeichnung` und `kategorie_name` werden beim Buchen kopiert, damit ein Verkauf auch nach dem Löschen des Teils lesbar bleibt (US-03). |
 | `Vorlage`, `BuchungsArt`, `Saison` «enumeration» | feste Wertebereiche, im Code als Union-Typen (`'standard' \| 'oel' \| …`) |
 
 | Beziehung | Multiplizität | Bedeutung |

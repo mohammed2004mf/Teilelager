@@ -4,10 +4,12 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam classAttributeIconSize 0
 hide empty members
+hide circle
 title Klassendiagramm Teilelager – Anwendungsstruktur (src/)
 
 class "main" as Main <<module>> {
   -aktuell: View [0..1]
+  -aktuellerLayoutSchluessel: string = ''
   -ausstehend: boolean = false
   -route(hash: string): Route
   -zeigeSeite()
@@ -15,7 +17,7 @@ class "main" as Main <<module>> {
   -starteApp(): Promise<void>
 }
 
-interface View {
+interface View <<interface>> {
   +mount(root: HTMLElement)
   +update()
   +unmount() {optional}
@@ -67,19 +69,22 @@ class "buchung" as Buchungsablauf <<module>> {
   +zugang(t: Teil, menge: number): Promise<Buchung [0..1]>
   +stornierenMitMeldung(b: Buchung): Promise<void>
   +verbindeBuchen(root: HTMLElement)
-  +teilZeileHtml(t: Teil): string
-  +bestandHtml(t: Teil): string
+  +artName(art: string, notiz: string [0..1]): string
+  +bestandHtml(t: Teil, klein: boolean = false): string
+  +buchenKnoepfeHtml(t: Teil): string
+  +teilZeileHtml(t: Teil, o: Optionen): string
+  +teilZeilenKopfHtml(): string
 }
 
 class "modal" as Modal <<module>> {
   +frage(o: FrageOptionen): Promise<boolean>
-  +eingabe(titel: string, label: string, wert: string): Promise<string [0..1]>
+  +eingabe(titel: string, label: string, wert: string, ja: string = 'Speichern'): Promise<string [0..1]>
 }
 class "toast" as Toast <<module>> {
-  +toast(text: string, o: ToastOptionen)
+  +toast(text: string, o: ToastOptionen = {})
 }
 
-interface Backend {
+interface Backend <<interface>> {
   +istDemo: boolean {readOnly}
   +aktuelleEmail(): Promise<string [0..1]>
   +anmelden(email: string, passwort: string): Promise<void>
@@ -110,16 +115,16 @@ class SupabaseBackend <<module>> {
   -pruefe(res: Antwort): Daten
 }
 class DemoBackend <<module>> {
-  -daten: DemoDaten
+  -d: DemoDaten
   -hoerer: Funktion [0..*]
-  -kanal: BroadcastChannel [0..1]
+  -bc: BroadcastChannel [0..1]
   -speichern(t: Tabelle)
-  -neueBuchung(t: Teil, art: BuchungsArt, menge: number): Buchung
+  -neueBuchung(t: Teil, art: BuchungsArt, menge: number, notiz: string [0..1], stornoVon: number [0..1]): Buchung
 }
 class SupabaseClient <<library>>
 
-Main "1" --> "0..1" View : zeigt an >
-Main "1" --> "1" Store : abonniert >
+Main "1" --> "0..1" View : zeigt an ►
+Main --> Store : abonniert ►
 View <|.. VerkaufView
 View <|.. ZugangView
 View <|.. UebersichtView
@@ -127,23 +132,37 @@ View <|.. LagerlisteView
 View <|.. TeilFormView
 View <|.. KategorienView
 
-VerkaufView ..> Buchungsablauf : <<use>>
-ZugangView ..> Buchungsablauf : <<use>>
-UebersichtView ..> Buchungsablauf : <<use>>
-LagerlisteView ..> Buchungsablauf : <<use>>
-VerkaufView ..> Backend : <<use>>\n(Verkäufe lesen)
-ZugangView ..> Backend : <<use>>\n(korrigieren)
-TeilFormView ..> Backend : <<use>>
-KategorienView ..> Backend : <<use>>
+VerkaufView --> Buchungsablauf : bucht über ►
+ZugangView --> Buchungsablauf : bucht über ►
+UebersichtView --> Buchungsablauf : bucht über ►
+LagerlisteView --> Buchungsablauf : bucht über ►
+VerkaufView --> Backend : liest Verkäufe über ►
+ZugangView --> Backend : korrigiert über ►
+TeilFormView --> Backend : speichert Teile über ►
+KategorienView --> Backend : speichert Kategorien über ►
 
-Buchungsablauf ..> Modal : <<use>>
-Buchungsablauf ..> Toast : <<use>>
-Buchungsablauf ..> Store : <<use>>
-Buchungsablauf ..> Backend : <<use>>
+UebersichtView --> Store : liest ►
+LagerlisteView --> Store : liest ►
+ZugangView --> Store : liest ►
+TeilFormView --> Store : liest ►
+KategorienView --> Store : liest ►
+VerkaufView --> Store : liest ►
+ZugangView --> Modal : fragt nach über ►
+TeilFormView --> Modal : fragt nach über ►
+KategorienView --> Modal : fragt nach über ►
+ZugangView --> Toast : meldet über ►
+TeilFormView --> Toast : meldet über ►
+KategorienView --> Toast : meldet über ►
+VerkaufView --> Toast : meldet über ►
 
-Store "1" --> "1" Backend : lädt über >
+Buchungsablauf --> Modal : fragt nach über ►
+Buchungsablauf --> Toast : meldet über ►
+Buchungsablauf --> Store : übernimmt Buchung in ►
+Buchungsablauf --> Backend : bucht über ►
+
+Store --> Backend : lädt über ►
 
 Backend <|.. SupabaseBackend
 Backend <|.. DemoBackend
-SupabaseBackend ..> SupabaseClient : <<use>>
+SupabaseBackend --> SupabaseClient : ruft auf ►
 @enduml

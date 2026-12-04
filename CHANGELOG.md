@@ -4,6 +4,23 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 
 ## [Unveröffentlicht]
 
+## [0.3] – 2026-12-04 – Detailentwurf
+
+### Hinzugefügt
+- Entwurfsdokumente in `docs/design/`:
+  - `klassendiagramm.md`: Klassendiagramme der Anwendungsstruktur und der Fachklassen (UML, PlantUML) mit Abbildung der TypeScript-Module auf UML
+  - `sequenzdiagramme.md`: Sequenzdiagramme zu UC-01 „Verkauf erfassen“ und UC-02 „Verkauf rückgängig machen“ sowie zur Live-Aktualisierung
+  - `datenmodell.md`: Datenmodell als UML-Klassendiagramm mit Beziehungen, Löschregeln, Prüfregeln, Indizes und Zugriffsrechten
+  - `entwurfsprinzipien.md`: Bewertung nach den sechs Designprinzipien, KISS und SOLID; Muster Observer und Strategy; Verbesserungen für `v0.9`
+- Use-Case-Diagramm als PlantUML-Quelltext (`docs/requirements/diagramme/anwendungsfaelle.puml`).
+- Erste Akzeptanztests für Bestandsänderungen und Storno (`TC-01` bis `TC-04` in `docs/testing/akzeptanztests.md`) und erster Stand der Traceability-Matrix.
+
+### Geändert
+- Anforderungen und Architektur mit dem tatsächlichen Buchungsverhalten abgeglichen (User Stories, Use Cases, NFRs, Priorisierung, ADR-003 und weitere Architekturdokumente).
+- Komponenten-, Verteilungs- und Paketdiagramm mit dem Quellcode und der Notation der Vorlesungsfolien abgeglichen.
+- Reifen: Zoll als Freitext (z. B. `R16C`, `ZR17`) statt Zahl, einschließlich Datenbankspalte und Filter.
+- Bezeichnung beim Anlegen eines Teils optional; ohne Angabe wird sie aus Kategorie und Angaben gebildet.
+
 ## [0.2] – 2026-11-27 – Architektur
 
 ### Hinzugefügt

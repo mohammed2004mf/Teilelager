@@ -7,20 +7,23 @@ skinparam nodesep 60
 skinparam ranksep 50
 title Komponentendiagramm Teilelager
 
-component "Teilelager-Client (Browser)" as Client {
-  component "Seiten\n(main.ts, views/*, ui-Bausteine)" as Seiten
+component "Teilelager-Client (Browser)" as Client <<component>> {
+  component "Seiten\n(main.ts, views/*, ui-Bausteine)" as Seiten <<component>>
   interface "IBuchung" as IBuchung
   interface "IDatenstand" as IDatenstand
-  component "Buchungsablauf\n(ui/buchung.ts)" as Buchung
-  component "Datenstand\n(store.ts)" as Store
+  interface "IDialoge" as IDialoge
+  component "Buchungsablauf\n(ui/buchung.ts)" as Buchung <<component>>
+  component "Datenstand\n(store.ts)" as Store <<component>>
   interface "Backend" as IBackend
-  component "Datenzugriff\n(backend.ts)" as Zugriff
+  component "Datenzugriff\n(backend.ts)" as Zugriff <<component>>
   portout "Netz" as PortClient
 
   Seiten -down-( IBuchung
   Seiten -down-( IDatenstand
   Seiten -down-( IBackend
   IBuchung -down- Buchung
+  Seiten -right- IDialoge
+  Buchung -up-( IDialoge
   IDatenstand -down- Store
   Buchung -right-( IDatenstand
   Buchung -down-( IBackend
@@ -29,16 +32,16 @@ component "Teilelager-Client (Browser)" as Client {
   Zugriff -down- PortClient
 }
 
-component "Supabase (Dienst)" as Supabase {
+component "Supabase (Dienst)" as Supabase <<component>> {
   interface "REST-API" as IRest
   interface "Änderungsereignisse" as IEvents
-  component "Programmierschnittstelle\n(REST)" as Rest
-  component "Live-Kanal\n(Realtime)" as Realtime
-  component "PostgreSQL\n(Tabellen, Buchungsfunktionen,\nZugriffsregeln)" as Db
+  component "Programmierschnittstelle\n(REST)" as Rest <<component>>
+  component "Live-Kanal\n(Realtime)" as Realtime <<component>>
+  component "PostgreSQL\n(Tabellen, Buchungsfunktionen,\nZugriffsregeln)" as Db <<component>>
   IRest -down- Rest
   IEvents -down- Realtime
-  Rest .down.> Db
-  Realtime .down.> Db
+  Rest .down.> Db : <<use>>
+  Realtime .down.> Db : <<use>>
 }
 
 PortClient -right-( IRest

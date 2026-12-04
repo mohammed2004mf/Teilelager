@@ -6,14 +6,15 @@ skinparam sequenceMessageAlign left
 hide footbox
 mainframe sd Verkauf rückgängig machen (UC-02)
 
-actor ":Inhaber" as I
+participant ":Inhaber" as I
 participant ":VerkaufView" as V
 participant ":buchung" as B
 participant ":modal" as M
 participant ":toast" as T
 participant ":Store" as S
+participant ":main" as Main
 participant ":SupabaseBackend" as BE
-database ":PostgreSQL\n(Supabase)" as DB
+participant ":PostgreSQL\n(Supabase)" as DB
 
 I -> V : Zeitraum wählen
 V -> BE : buchungen(nur aktive Verkäufe im Zeitraum)
@@ -49,6 +50,15 @@ else ok = true
     deactivate DB
     BE --> B : s
     B -> S : uebernehmeBuchung(s)
+    opt Teil noch vorhanden
+      S -> S : Bestand des Teils = s.bestand_nachher
+      S -> S : melde("buchungen")
+      S -> Main : registrierten Hörer aufrufen
+      Main -> Main : aktualisiere()
+      opt kein Mengenfeld im Fokus
+        Main -> V : update()
+      end
+    end
     B -> T : toast("Rückgängig gemacht.")
     B --> V
   end
