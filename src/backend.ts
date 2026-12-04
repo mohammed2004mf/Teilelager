@@ -1,10 +1,35 @@
+/**
+ * Modul: src/backend.ts
+ *
+ * Datenzugriff: Schnittstelle `Backend` mit zwei Umsetzungen.
+ *
+ * - `supabaseBackend` für den echten Betrieb (REST und Datenbankfunktionen bei Supabase)
+ * - `createDemoBackend()` für den Demo-Modus ohne Server (Daten im `localStorage`,
+ *   Abgleich zwischen Browser-Tabs über einen `BroadcastChannel`)
+ *
+ * Welche Umsetzung gilt, entscheidet `istDemoModus` beim Start. Der Rest des
+ * Programms kennt nur die Schnittstelle (Dependency Inversion, ADR-002).
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { supabase } from './supabase';
 import { config } from './config';
+import { supabase } from './supabase';
 import type { Buchung, BuchungsArt, Kategorie, Teil, TeilEingabe, Vorlage } from './types';
 
+/** Obergrenze der Abfragen ohne eigene Angabe; die Werkstatt hat deutlich weniger Datensätze. */
+const STANDARD_LIMIT = 5000;
+/** Künstliche Wartezeit im Demo-Modus, damit sich der Ablauf wie mit Netzwerk anfühlt. */
+const DEMO_VERZOEGERUNG_MS = 60;
+/** Erste vergebene Nummer im Demo-Modus; die Startkategorien belegen 1 bis 5. */
+const DEMO_ERSTE_ID = 100;
+
+/** Tabellen, deren Änderungen über die Live-Aktualisierung gemeldet werden. */
 export type Tabelle = 'kategorien' | 'teile' | 'buchungen';
 
+/** Filter für `Backend.buchungen`. Alle Angaben sind optional und werden verknüpft. */
 export interface BuchungsFilter {
   arten?: BuchungsArt[];
   von?: Date;
@@ -13,37 +38,118 @@ export interface BuchungsFilter {
   nurAktive?: boolean;
 }
 
+/**
+ * Alle Lese- und Schreibzugriffe des Programms auf die Daten.
+ *
+ * Fehler der Datenbank werden als Ausnahme weitergegeben; die Aufrufer übersetzen
+ * sie mit `fehlerText()` in eine verständliche Meldung.
+ */
 export interface Backend {
+  /** `true` im Demo-Modus. */
   readonly istDemo: boolean;
+  /** Liefert die E-Mail-Adresse der aktuellen Sitzung oder `null`. Rest der früheren Anmeldung. */
   aktuelleEmail(): Promise<string | null>;
+  /**
+   * Meldet mit E-Mail und Passwort an. Rest der früheren Anmeldung, derzeit nicht aufgerufen.
+   * @throws Fehler bei falschen Zugangsdaten.
+   */
   anmelden(email: string, passwort: string): Promise<void>;
+  /** Beendet die Sitzung. Rest der früheren Anmeldung, derzeit nicht aufgerufen. */
   abmelden(): Promise<void>;
-  beiAbmeldung(cb: () => void): void;
+  /** Registriert eine Funktion, die nach dem Abmelden aufgerufen wird. Rest der früheren Anmeldung. */
+  beiAbmeldung(hoerer: () => void): void;
 
+  /** Liest alle Kategorien, sortiert nach `sortierung` und Name. */
   kategorien(): Promise<Kategorie[]>;
+  /** Liest alle Teile mit aktuellem Bestand. */
   teile(): Promise<Teil[]>;
+  /**
+   * Liest gespeicherte Buchungen, neueste zuerst.
+   *
+   * @param filter Arten, Zeitraum (`von` einschließlich, `bis` ausschließlich), Höchstzahl und ob nur nicht stornierte Buchungen kommen.
+   */
   buchungen(filter: BuchungsFilter): Promise<Buchung[]>;
 
+  /**
+   * Legt ein Teil mit Bestand 0 an.
+   * @returns Das gespeicherte Teil mit seiner neuen `id`.
+   */
   teilAnlegen(daten: TeilEingabe): Promise<Teil>;
+  /** Ändert die Stammdaten eines Teils; der Bestand bleibt unverändert. */
   teilAendern(id: number, daten: TeilEingabe): Promise<void>;
+  /**
+   * Löscht ein Teil. Gespeicherte Verkäufe bleiben erhalten und verlieren nur den Bezug zum Teil
+   * (`on delete set null`).
+   */
   teilLoeschen(id: number): Promise<void>;
 
+  /**
+   * Legt eine Kategorie an.
+   * @throws Fehler, wenn der Name schon vergeben ist.
+   */
   kategorieAnlegen(name: string, vorlage: Vorlage): Promise<void>;
+  /**
+   * Benennt eine Kategorie um.
+   * @throws Fehler, wenn der Name schon vergeben ist.
+   */
   kategorieUmbenennen(id: number, name: string): Promise<void>;
+  /**
+   * Löscht eine Kategorie.
+   * @throws Fehler, solange noch Teile zu ihr gehören (`on delete restrict`).
+   */
   kategorieLoeschen(id: number): Promise<void>;
 
+  /**
+   * Bucht einen Verkauf oder Zugang über die Datenbankfunktion `buchen`.
+   *
+   * Die Datenbank sperrt dabei die Zeile des Teils, sodass gleichzeitige
+   * Buchungen nacheinander ablaufen (ADR-003). Nur Verkäufe werden gespeichert.
+   * @param teilId Betroffenes Teil.
+   * @param art `verkauf` verringert, `zugang` erhöht den Bestand.
+   * @param menge Positive Stückzahl.
+   * @param notiz Optionaler Vermerk.
+   * @returns Die Buchung mit dem neuen Bestand in `bestand_nachher`.
+   * @throws Fehler bei Menge ≤ 0 oder unbekanntem Teil.
+   */
   buchen(teilId: number, art: 'zugang' | 'verkauf', menge: number, notiz?: string): Promise<Buchung>;
+  /**
+   * Setzt den Bestand auf einen Zielwert (Nachzählen, Wegnehmen, Anfangsbestand).
+   *
+   * @param neuerBestand Absoluter Zielwert, nicht die Differenz.
+   * @returns Die Korrektur mit dem neuen Bestand oder `null`, wenn sich nichts geändert hat.
+   * @throws Fehler bei unbekanntem Teil.
+   */
   korrigieren(teilId: number, neuerBestand: number, notiz?: string): Promise<Buchung | null>;
+  /**
+   * Macht einen Verkauf rückgängig, ohne ihn zu löschen.
+   *
+   * Die Datenbank kennzeichnet den Verkauf als storniert, legt eine
+   * Gegenbuchung an und erhöht den Bestand, falls das Teil noch existiert.
+   * @returns Die Gegenbuchung.
+   * @throws Fehler, wenn die Buchung schon storniert ist oder selbst ein Storno ist.
+   */
   stornieren(buchungId: number): Promise<Buchung>;
 
-  /** Meldet Änderungen (auch vom anderen PC) */
-  aufAenderungen(cb: (t: Tabelle) => void): () => void;
+  /**
+   * Meldet Änderungen an den Tabellen, auch von anderen Geräten (Live-Aktualisierung).
+   *
+   * @param hoerer Wird je geänderter Tabelle aufgerufen.
+   * @returns Funktion, die die Meldungen wieder abbestellt.
+   */
+  aufAenderungen(hoerer: (tabelle: Tabelle) => void): () => void;
 }
 
 // ---------------------------------------------------------------------
 // Supabase (echter Betrieb)
 // ---------------------------------------------------------------------
 
+/**
+ * Gibt die Daten einer Supabase-Antwort zurück oder wirft deren Fehler.
+ *
+ * @param res Antwort mit `data` und `error`.
+ * @returns Die Daten der Antwort.
+ * @throws Den Fehler von Supabase, falls die Antwort einen enthält.
+ */
 function pruefe<T>(res: { data: T; error: unknown }): T {
   if (res.error) throw res.error;
   return res.data;
@@ -63,9 +169,9 @@ const supabaseBackend: Backend = {
   async abmelden() {
     await supabase.auth.signOut();
   },
-  beiAbmeldung(cb) {
+  beiAbmeldung(hoerer) {
     supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') cb();
+      if (event === 'SIGNED_OUT') hoerer();
     });
   },
 
@@ -75,14 +181,14 @@ const supabaseBackend: Backend = {
   async teile() {
     return pruefe(await supabase.from('teile').select('*').order('bezeichnung')) as Teil[];
   },
-  async buchungen(f) {
-    let q = supabase.from('buchungen').select('*').order('erstellt_am', { ascending: false });
-    if (f.arten?.length) q = q.in('art', f.arten);
-    if (f.von) q = q.gte('erstellt_am', f.von.toISOString());
-    if (f.bis) q = q.lt('erstellt_am', f.bis.toISOString());
-    if (f.nurAktive) q = q.eq('storniert', false);
-    q = q.limit(f.limit ?? 5000);
-    return pruefe(await q) as Buchung[];
+  async buchungen(filter) {
+    let abfrage = supabase.from('buchungen').select('*').order('erstellt_am', { ascending: false });
+    if (filter.arten?.length) abfrage = abfrage.in('art', filter.arten);
+    if (filter.von) abfrage = abfrage.gte('erstellt_am', filter.von.toISOString());
+    if (filter.bis) abfrage = abfrage.lt('erstellt_am', filter.bis.toISOString());
+    if (filter.nurAktive) abfrage = abfrage.eq('storniert', false);
+    abfrage = abfrage.limit(filter.limit ?? STANDARD_LIMIT);
+    return pruefe(await abfrage) as Buchung[];
   },
 
   async teilAnlegen(daten) {
@@ -115,21 +221,21 @@ const supabaseBackend: Backend = {
     ) as Buchung;
   },
   async korrigieren(teilId, neuerBestand, notiz) {
-    const r = pruefe(
+    const buchung = pruefe(
       await supabase.rpc('korrigieren', { p_teil_id: teilId, p_neuer_bestand: neuerBestand, p_notiz: notiz ?? null }),
     ) as Buchung | null;
-    return r && r.teil_id ? r : null;
+    return buchung?.teil_id ? buchung : null;
   },
   async stornieren(buchungId) {
     return pruefe(await supabase.rpc('stornieren', { p_buchung_id: buchungId })) as Buchung;
   },
 
-  aufAenderungen(cb) {
+  aufAenderungen(hoerer) {
     const kanal: RealtimeChannel = supabase
       .channel('teilelager-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'kategorien' }, () => cb('kategorien'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teile' }, () => cb('teile'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'buchungen' }, () => cb('buchungen'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kategorien' }, () => hoerer('kategorien'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teile' }, () => hoerer('teile'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'buchungen' }, () => hoerer('buchungen'))
       .subscribe();
     return () => {
       void supabase.removeChannel(kanal);
@@ -142,6 +248,7 @@ const supabaseBackend: Backend = {
 // Zum Ausprobieren vor der Einrichtung. Zwei Browser-Tabs synchronisieren sich live.
 // ---------------------------------------------------------------------
 
+/** Gesamter Datenbestand des Demo-Modus; er wird als Ganzes in `localStorage` gespeichert. */
 interface DemoDaten {
   kategorien: Kategorie[];
   teile: Teil[];
@@ -152,6 +259,7 @@ interface DemoDaten {
 
 const DEMO_KEY = 'teilelager.demo';
 
+/** Liefert den Startbestand des Demo-Modus: die fünf Startkategorien ohne Teile und Buchungen. */
 function demoStart(): DemoDaten {
   return {
     kategorien: [
@@ -163,11 +271,12 @@ function demoStart(): DemoDaten {
     ],
     teile: [],
     buchungen: [],
-    naechsteId: 100,
+    naechsteId: DEMO_ERSTE_ID,
     angemeldet: null,
   };
 }
 
+/** Liest den Demo-Bestand aus `localStorage`; ist keiner vorhanden oder lesbar, startet der Demo-Modus neu. */
 function ladeDemo(): DemoDaten {
   try {
     const raw = localStorage.getItem(DEMO_KEY);
@@ -178,50 +287,66 @@ function ladeDemo(): DemoDaten {
   return demoStart();
 }
 
+/**
+ * Erzeugt das Backend des Demo-Modus.
+ *
+ * Es setzt die Regeln der Datenbankfunktionen `buchen`, `korrigieren` und
+ * `stornieren` im Browser nach; mehrere Tabs erfahren Änderungen über einen `BroadcastChannel`.
+ */
 function createDemoBackend(): Backend {
-  let d = ladeDemo();
-  const hoerer = new Set<(t: Tabelle) => void>();
-  let bc: BroadcastChannel | null = null;
+  let demoDaten = ladeDemo();
+  const hoerer = new Set<(tabelle: Tabelle) => void>();
+  let kanal: BroadcastChannel | null = null;
   try {
-    bc = new BroadcastChannel('teilelager-demo');
-    bc.onmessage = (ev: MessageEvent<Tabelle>) => {
-      d = ladeDemo();
-      hoerer.forEach((h) => h(ev.data));
+    kanal = new BroadcastChannel('teilelager-demo');
+    kanal.onmessage = (ereignis: MessageEvent<Tabelle>) => {
+      demoDaten = ladeDemo();
+      hoerer.forEach((aufruf) => {
+        aufruf(ereignis.data);
+      });
     };
   } catch {
-    bc = null;
+    kanal = null;
   }
 
-  const speichern = (t: Tabelle) => {
+  const speichern = (tabelle: Tabelle) => {
     try {
-      localStorage.setItem(DEMO_KEY, JSON.stringify(d));
+      localStorage.setItem(DEMO_KEY, JSON.stringify(demoDaten));
     } catch {
       /* ignorieren */
     }
-    bc?.postMessage(t);
-    hoerer.forEach((h) => h(t));
+    kanal?.postMessage(tabelle);
+    hoerer.forEach((aufruf) => {
+      aufruf(tabelle);
+    });
   };
-  const id = () => d.naechsteId++;
+  const id = () => demoDaten.naechsteId++;
   const person = () => {
-    const email = d.angemeldet ?? '';
-    return config.benutzer.find((b) => b.email === email)?.name ?? 'Demo';
+    const email = demoDaten.angemeldet ?? '';
+    return config.benutzer.find((benutzer) => benutzer.email === email)?.name ?? 'Demo';
   };
-  const warte = () => new Promise((r) => setTimeout(r, 60));
-  const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+  const warte = () => new Promise((weiter) => setTimeout(weiter, DEMO_VERZOEGERUNG_MS));
+  const kopie = <T>(wert: T): T => JSON.parse(JSON.stringify(wert)) as T;
   const teilOder = (teilId: number): Teil => {
-    const t = d.teile.find((x) => x.id === teilId);
-    if (!t) throw new Error('Teil nicht gefunden');
-    return t;
+    const teil = demoDaten.teile.find((kandidat) => kandidat.id === teilId);
+    if (!teil) throw new Error('Teil nicht gefunden');
+    return teil;
   };
-  const neueBuchung = (t: Teil, art: BuchungsArt, menge: number, notiz: string | null, stornoVon: number | null = null) => {
-    const b: Buchung = {
+  const neueBuchung = (
+    teil: Teil,
+    art: BuchungsArt,
+    menge: number,
+    notiz: string | null,
+    stornoVon: number | null = null,
+  ) => {
+    const buchung: Buchung = {
       id: id(),
-      teil_id: t.id,
-      teil_bezeichnung: t.bezeichnung,
-      kategorie_name: d.kategorien.find((k) => k.id === t.kategorie_id)?.name ?? null,
+      teil_id: teil.id,
+      teil_bezeichnung: teil.bezeichnung,
+      kategorie_name: demoDaten.kategorien.find((kategorie) => kategorie.id === teil.kategorie_id)?.name ?? null,
       art,
       menge,
-      bestand_nachher: t.bestand,
+      bestand_nachher: teil.bestand,
       person: person(),
       notiz,
       storniert: false,
@@ -229,24 +354,24 @@ function createDemoBackend(): Backend {
       erstellt_am: new Date().toISOString(),
     };
     // Wie in der echten Datenbank: nur Verkäufe kommen in den Verlauf
-    if (art === 'verkauf' || art === 'storno') d.buchungen.unshift(b);
-    return b;
+    if (art === 'verkauf' || art === 'storno') demoDaten.buchungen.unshift(buchung);
+    return buchung;
   };
 
   return {
     istDemo: true,
     async aktuelleEmail() {
-      d = ladeDemo();
-      return d.angemeldet;
+      demoDaten = ladeDemo();
+      return demoDaten.angemeldet;
     },
     async anmelden(email, passwort) {
       await warte();
       if (passwort.length < 1) throw new Error('Bitte ein Passwort eingeben.');
-      d.angemeldet = email;
+      demoDaten.angemeldet = email;
       speichern('teile');
     },
     async abmelden() {
-      d.angemeldet = null;
+      demoDaten.angemeldet = null;
       speichern('teile');
     },
     beiAbmeldung() {
@@ -254,130 +379,138 @@ function createDemoBackend(): Backend {
     },
 
     async kategorien() {
-      return kopie([...d.kategorien].sort((a, b) => a.sortierung - b.sortierung || a.name.localeCompare(b.name)));
+      return kopie(
+        [...demoDaten.kategorien].sort(
+          (links, rechts) => links.sortierung - rechts.sortierung || links.name.localeCompare(rechts.name),
+        ),
+      );
     },
     async teile() {
-      return kopie([...d.teile].sort((a, b) => a.bezeichnung.localeCompare(b.bezeichnung)));
+      return kopie([...demoDaten.teile].sort((links, rechts) => links.bezeichnung.localeCompare(rechts.bezeichnung)));
     },
-    async buchungen(f) {
-      let r = d.buchungen.filter((b) => {
-        const t = new Date(b.erstellt_am).getTime();
-        if (f.arten?.length && !f.arten.includes(b.art)) return false;
-        if (f.von && t < f.von.getTime()) return false;
-        if (f.bis && t >= f.bis.getTime()) return false;
-        if (f.nurAktive && b.storniert) return false;
+    async buchungen(filter) {
+      let treffer = demoDaten.buchungen.filter((buchung) => {
+        const zeitpunkt = new Date(buchung.erstellt_am).getTime();
+        if (filter.arten?.length && !filter.arten.includes(buchung.art)) return false;
+        if (filter.von && zeitpunkt < filter.von.getTime()) return false;
+        if (filter.bis && zeitpunkt >= filter.bis.getTime()) return false;
+        if (filter.nurAktive && buchung.storniert) return false;
         return true;
       });
-      r = r.slice(0, f.limit ?? 5000);
-      return kopie(r);
+      treffer = treffer.slice(0, filter.limit ?? STANDARD_LIMIT);
+      return kopie(treffer);
     },
 
     async teilAnlegen(daten) {
       await warte();
       const jetzt = new Date().toISOString();
-      const t: Teil = { ...daten, id: id(), bestand: 0, erstellt_am: jetzt, geaendert_am: jetzt };
-      d.teile.push(t);
+      const teil: Teil = { ...daten, id: id(), bestand: 0, erstellt_am: jetzt, geaendert_am: jetzt };
+      demoDaten.teile.push(teil);
       speichern('teile');
-      return kopie(t);
+      return kopie(teil);
     },
     async teilAendern(teilId, daten) {
       await warte();
-      const t = teilOder(teilId);
-      Object.assign(t, daten, { geaendert_am: new Date().toISOString() });
+      const teil = teilOder(teilId);
+      Object.assign(teil, daten, { geaendert_am: new Date().toISOString() });
       speichern('teile');
     },
     async teilLoeschen(teilId) {
       await warte();
-      d.teile = d.teile.filter((t) => t.id !== teilId);
-      d.buchungen.forEach((b) => {
-        if (b.teil_id === teilId) b.teil_id = null;
+      demoDaten.teile = demoDaten.teile.filter((teil) => teil.id !== teilId);
+      demoDaten.buchungen.forEach((buchung) => {
+        if (buchung.teil_id === teilId) buchung.teil_id = null;
       });
       speichern('teile');
     },
 
     async kategorieAnlegen(name, vorlage) {
       await warte();
-      if (d.kategorien.some((k) => k.name.toLowerCase() === name.toLowerCase())) {
+      if (demoDaten.kategorien.some((kategorie) => kategorie.name.toLowerCase() === name.toLowerCase())) {
         throw Object.assign(new Error('doppelt'), { code: '23505' });
       }
-      const sortierung = Math.max(0, ...d.kategorien.map((k) => k.sortierung)) + 10;
-      d.kategorien.push({ id: id(), name, vorlage, sortierung });
+      const sortierung = Math.max(0, ...demoDaten.kategorien.map((kategorie) => kategorie.sortierung)) + 10;
+      demoDaten.kategorien.push({ id: id(), name, vorlage, sortierung });
       speichern('kategorien');
     },
     async kategorieUmbenennen(katId, name) {
       await warte();
-      if (d.kategorien.some((k) => k.id !== katId && k.name.toLowerCase() === name.toLowerCase())) {
+      if (
+        demoDaten.kategorien.some((andere) => andere.id !== katId && andere.name.toLowerCase() === name.toLowerCase())
+      ) {
         throw Object.assign(new Error('doppelt'), { code: '23505' });
       }
-      const k = d.kategorien.find((x) => x.id === katId);
-      if (k) k.name = name;
+      const kategorie = demoDaten.kategorien.find((kandidat) => kandidat.id === katId);
+      if (kategorie) kategorie.name = name;
       speichern('kategorien');
     },
     async kategorieLoeschen(katId) {
       await warte();
-      if (d.teile.some((t) => t.kategorie_id === katId)) {
+      if (demoDaten.teile.some((teil) => teil.kategorie_id === katId)) {
         throw Object.assign(new Error('fk'), { code: '23503' });
       }
-      d.kategorien = d.kategorien.filter((k) => k.id !== katId);
+      demoDaten.kategorien = demoDaten.kategorien.filter((kategorie) => kategorie.id !== katId);
       speichern('kategorien');
     },
 
     async buchen(teilId, art, menge, notiz) {
       await warte();
       if (menge <= 0) throw new Error('Die Menge muss größer als 0 sein');
-      const t = teilOder(teilId);
+      const teil = teilOder(teilId);
       const dlt = art === 'zugang' ? menge : -menge;
-      t.bestand += dlt;
-      const b = neueBuchung(t, art, dlt, notiz ?? null);
+      teil.bestand += dlt;
+      const buchung = neueBuchung(teil, art, dlt, notiz ?? null);
       speichern('buchungen');
-      return kopie(b);
+      return kopie(buchung);
     },
     async korrigieren(teilId, neuerBestand, notiz) {
       await warte();
-      const t = teilOder(teilId);
-      if (t.bestand === neuerBestand) return null;
-      const dlt = neuerBestand - t.bestand;
-      t.bestand = neuerBestand;
-      const b = neueBuchung(t, 'korrektur', dlt, notiz ?? 'Korrektur');
+      const teil = teilOder(teilId);
+      if (teil.bestand === neuerBestand) return null;
+      const dlt = neuerBestand - teil.bestand;
+      teil.bestand = neuerBestand;
+      const buchung = neueBuchung(teil, 'korrektur', dlt, notiz ?? 'Korrektur');
       speichern('buchungen');
-      return kopie(b);
+      return kopie(buchung);
     },
     async stornieren(buchungId) {
       await warte();
-      const b = d.buchungen.find((x) => x.id === buchungId);
-      if (!b) throw new Error('Buchung nicht gefunden');
-      if (b.art === 'storno') throw new Error('Eine Rückgängig-Buchung kann nicht rückgängig gemacht werden');
-      if (b.storniert) throw new Error('Diese Buchung wurde schon rückgängig gemacht');
-      const t = b.teil_id !== null ? d.teile.find((x) => x.id === b.teil_id) : undefined;
-      if (t) t.bestand -= b.menge;
-      b.storniert = true;
-      const s: Buchung = {
+      const buchung = demoDaten.buchungen.find((kandidat) => kandidat.id === buchungId);
+      if (!buchung) throw new Error('Buchung nicht gefunden');
+      if (buchung.art === 'storno') throw new Error('Eine Rückgängig-Buchung kann nicht rückgängig gemacht werden');
+      if (buchung.storniert) throw new Error('Diese Buchung wurde schon rückgängig gemacht');
+      const teil =
+        buchung.teil_id !== null ? demoDaten.teile.find((kandidat) => kandidat.id === buchung.teil_id) : undefined;
+      if (teil) teil.bestand -= buchung.menge;
+      buchung.storniert = true;
+      const stornoBuchung: Buchung = {
         id: id(),
-        teil_id: b.teil_id,
-        teil_bezeichnung: b.teil_bezeichnung,
-        kategorie_name: b.kategorie_name,
+        teil_id: buchung.teil_id,
+        teil_bezeichnung: buchung.teil_bezeichnung,
+        kategorie_name: buchung.kategorie_name,
         art: 'storno',
-        menge: -b.menge,
-        bestand_nachher: t ? t.bestand : null,
+        menge: -buchung.menge,
+        bestand_nachher: teil ? teil.bestand : null,
         person: person(),
-        notiz: `Rückgängig: ${b.art}`,
+        notiz: `Rückgängig: ${buchung.art}`,
         storniert: false,
-        storno_von: b.id,
+        storno_von: buchung.id,
         erstellt_am: new Date().toISOString(),
       };
-      d.buchungen.unshift(s);
+      demoDaten.buchungen.unshift(stornoBuchung);
       speichern('buchungen');
-      return kopie(s);
+      return kopie(stornoBuchung);
     },
 
-    aufAenderungen(cb) {
-      hoerer.add(cb);
-      return () => hoerer.delete(cb);
+    aufAenderungen(neuerHoerer) {
+      hoerer.add(neuerHoerer);
+      return () => hoerer.delete(neuerHoerer);
     },
   };
 }
 
-/** Demo-Modus, wenn Supabase noch nicht eingerichtet ist oder ?demo in der Adresse steht */
+/** Demo-Modus, wenn Supabase nicht eingerichtet ist oder `?demo` in der Adresse steht. */
 export const istDemoModus = !config.istEingerichtet || new URLSearchParams(location.search).has('demo');
 
+/** Die beim Start gewählte Umsetzung von `Backend`; alle anderen Module nutzen nur diese Konstante. */
 export const backend: Backend = istDemoModus ? createDemoBackend() : supabaseBackend;

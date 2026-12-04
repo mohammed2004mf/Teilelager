@@ -1,5 +1,19 @@
-import { esc, ICON } from '../util';
+/**
+ * Modul: src/ui/modal.ts
+ *
+ * Eigene Dialogfenster für Rückfragen und Texteingaben.
+ *
+ * Ersetzt `confirm()` und `prompt()` des Browsers, damit Rückfragen gleich
+ * aussehen, auf dem Handy bedienbar sind und den Fokus zurückgeben.
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
 
+import { esc, ICON } from '../util';
+import { element } from './dom';
+
+/** Inhalt einer Rückfrage. */
 interface FrageOptionen {
   titel: string;
   /** HTML (bereits escaped) */
@@ -11,58 +25,75 @@ interface FrageOptionen {
   warnung?: boolean;
 }
 
+/** Liefert den Container für Fenster aus `index.html`. */
 function root(): HTMLElement {
   return document.getElementById('modal-root') as HTMLElement;
 }
 
-/** Eigenes Bestätigungsfenster (statt Browser-confirm) */
-export function frage(o: FrageOptionen): Promise<boolean> {
+/**
+ * Zeigt eine Rückfrage mit „Ja“- und „Nein“-Knopf.
+ *
+ * @param optionen Titel, Text (bereits maskiertes HTML), Knopfbeschriftungen und Darstellung (`gefahr`, `warnung`).
+ * @returns `true`, wenn der Inhaber bestätigt; `false` bei Abbruch, Escape oder Klick neben das Fenster.
+ */
+export function frage(optionen: FrageOptionen): Promise<boolean> {
   return new Promise((resolve) => {
     const vorher = document.activeElement as HTMLElement | null;
-    const r = root();
-    r.innerHTML = `
+    const wurzel = root();
+    wurzel.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modal-titel">
           <div class="modal-kopf">
-            ${o.warnung ? `<span class="modal-icon">${ICON.warnung}</span>` : ''}
-            <h2 id="modal-titel">${esc(o.titel)}</h2>
+            ${optionen.warnung ? `<span class="modal-icon">${ICON.warnung}</span>` : ''}
+            <h2 id="modal-titel">${esc(optionen.titel)}</h2>
           </div>
-          <p class="modal-text">${o.text}</p>
-          ${o.hinweis ? `<p class="modal-hinweis">${o.hinweis}</p>` : ''}
+          <p class="modal-text">${optionen.text}</p>
+          ${optionen.hinweis ? `<p class="modal-hinweis">${optionen.hinweis}</p>` : ''}
           <div class="modal-knoepfe">
-            <button type="button" class="btn" data-antwort="nein">${esc(o.nein ?? 'Abbrechen')}</button>
-            <button type="button" class="btn ${o.gefahr ? 'btn-gefahr' : 'btn-primaer'}" data-antwort="ja">${esc(o.ja)}</button>
+            <button type="button" class="btn" data-antwort="nein">${esc(optionen.nein ?? 'Abbrechen')}</button>
+            <button type="button" class="btn ${optionen.gefahr ? 'btn-gefahr' : 'btn-primaer'}" data-antwort="ja">${esc(optionen.ja)}</button>
           </div>
         </div>
       </div>`;
     const fertig = (wert: boolean) => {
-      r.innerHTML = '';
+      wurzel.innerHTML = '';
       document.removeEventListener('keydown', taste, true);
       vorher?.focus?.();
       resolve(wert);
     };
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
+    const taste = (ereignis: KeyboardEvent) => {
+      if (ereignis.key === 'Escape') {
+        ereignis.preventDefault();
         fertig(false);
       }
     };
     document.addEventListener('keydown', taste, true);
-    r.querySelector<HTMLButtonElement>('[data-antwort="ja"]')?.focus();
-    r.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) =>
-      b.addEventListener('click', () => fertig(b.dataset.antwort === 'ja')),
-    );
-    r.querySelector('.modal-backdrop')?.addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) fertig(false);
+    wurzel.querySelector<HTMLButtonElement>('[data-antwort="ja"]')?.focus();
+    wurzel.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((knopf) => {
+      knopf.addEventListener('click', () => fertig(knopf.dataset.antwort === 'ja'));
+    });
+    wurzel.querySelector('.modal-backdrop')?.addEventListener('click', (ereignis) => {
+      if (ereignis.target === ereignis.currentTarget) fertig(false);
     });
   });
 }
 
-/** Eingabefenster mit einem Textfeld */
-export function eingabe(titel: string, label: string, wert: string, ja = 'Speichern'): Promise<string | null> {
+/**
+ * Zeigt ein Fenster mit einem Textfeld.
+ *
+ * @param wert Vorbelegung des Feldes.
+ * @param bestaetigenText Beschriftung des Bestätigungsknopfs.
+ * @returns Der eingegebene Text oder `null` bei Abbruch.
+ */
+export function eingabe(
+  titel: string,
+  label: string,
+  wert: string,
+  bestaetigenText = 'Speichern',
+): Promise<string | null> {
   return new Promise((resolve) => {
-    const r = root();
-    r.innerHTML = `
+    const wurzel = root();
+    wurzel.innerHTML = `
       <div class="modal-backdrop">
         <form class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titel">
           <div class="modal-kopf"><h2 id="modal-titel">${esc(titel)}</h2></div>
@@ -72,30 +103,30 @@ export function eingabe(titel: string, label: string, wert: string, ja = 'Speich
           </div>
           <div class="modal-knoepfe">
             <button type="button" class="btn" data-antwort="nein">Abbrechen</button>
-            <button type="submit" class="btn btn-primaer">${esc(ja)}</button>
+            <button type="submit" class="btn btn-primaer">${esc(bestaetigenText)}</button>
           </div>
         </form>
       </div>`;
-    const input = r.querySelector<HTMLInputElement>('#modal-eingabe')!;
-    const fertig = (v: string | null) => {
-      r.innerHTML = '';
+    const input = element<HTMLInputElement>(wurzel, '#modal-eingabe');
+    const fertig = (ergebnis: string | null) => {
+      wurzel.innerHTML = '';
       document.removeEventListener('keydown', taste, true);
-      resolve(v);
+      resolve(ergebnis);
     };
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
+    const taste = (ereignis: KeyboardEvent) => {
+      if (ereignis.key === 'Escape') {
+        ereignis.preventDefault();
         fertig(null);
       }
     };
     document.addEventListener('keydown', taste, true);
     input.focus();
     input.select();
-    r.querySelector('form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const v = input.value.trim();
-      if (v) fertig(v);
+    wurzel.querySelector('form')?.addEventListener('submit', (ereignis) => {
+      ereignis.preventDefault();
+      const text = input.value.trim();
+      if (text) fertig(text);
     });
-    r.querySelector('[data-antwort="nein"]')?.addEventListener('click', () => fertig(null));
+    wurzel.querySelector('[data-antwort="nein"]')?.addEventListener('click', () => fertig(null));
   });
 }

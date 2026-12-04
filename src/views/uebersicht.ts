@@ -1,24 +1,36 @@
+/**
+ * Modul: src/views/uebersicht.ts
+ *
+ * Seite „Übersicht“ (Startseite Lager): Schnellsuche mit direktem Buchen und Liste der leeren Teile zum Nachbestellen.
+ *
+ * Autor: Mohammed
+ * Erstellt: 26.10.2026
+ */
+
 import { store } from '../store';
 import type { View } from '../types';
 import { teilZeileHtml, teilZeilenKopfHtml, verbindeBuchen } from '../ui/buchung';
+import { element } from '../ui/dom';
 import { esc, ICON, passtZuSuche, zeit } from '../util';
 
+/** Mehr Treffer würden die Startseite unübersichtlich machen; die volle Liste bietet die Lagerliste. */
 const MAX_TREFFER = 8;
 
+/** Erzeugt die Seite „Übersicht“. */
 export function uebersichtView(): View {
   let root: HTMLElement;
   let suche = '';
 
   function renderSuche(): void {
-    const ziel = root.querySelector<HTMLElement>('#suche-ergebnis')!;
-    const q = suche.trim();
-    if (!q) {
+    const ziel = element<HTMLElement>(root, '#suche-ergebnis');
+    const suchtext = suche.trim();
+    if (!suchtext) {
       ziel.innerHTML = `<p class="hinweis">Einfach lostippen, z. B. „5W-30“, „W 712“, „205/55“ oder „Golf 7“. Die Treffer erscheinen sofort.</p>`;
       return;
     }
-    const treffer = store.teile.filter((t) => passtZuSuche(t, store.kategorie(t.kategorie_id), q));
+    const treffer = store.teile.filter((teil) => passtZuSuche(teil, store.kategorie(teil.kategorie_id), suchtext));
     if (treffer.length === 0) {
-      ziel.innerHTML = `<p class="hinweis hinweis-dunkel">Nichts gefunden für „${esc(q)}“. <a href="#/teil/neu">Als neues Teil anlegen</a></p>`;
+      ziel.innerHTML = `<p class="hinweis hinweis-dunkel">Nichts gefunden für „${esc(suchtext)}“. <a href="#/teil/neu">Als neues Teil anlegen</a></p>`;
       return;
     }
     const gezeigt = treffer.slice(0, MAX_TREFFER);
@@ -31,19 +43,19 @@ export function uebersichtView(): View {
             : `${treffer.length} Treffer`
       }</p>
       <div class="liste-rahmen"><div class="scroll-x"><div class="liste">
-        ${gezeigt.map((t) => teilZeileHtml(t, { kategorieZeigen: true })).join('')}
+        ${gezeigt.map((teil) => teilZeileHtml(teil, { kategorieZeigen: true })).join('')}
       </div></div></div>`;
   }
 
   function renderRest(): void {
-    root.querySelector<HTMLElement>('#stand')!.textContent = `Stand: ${new Date().toLocaleDateString('de-DE', {
+    element<HTMLElement>(root, '#stand').textContent = `Stand: ${new Date().toLocaleDateString('de-DE', {
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
     })} · ${zeit(new Date().toISOString())} Uhr`;
 
-    const inhalt = root.querySelector<HTMLElement>('#uebersicht-inhalt')!;
+    const inhalt = element<HTMLElement>(root, '#uebersicht-inhalt');
     if (store.teile.length === 0) {
       inhalt.innerHTML = `
         <section class="karte leer-zustand">
@@ -53,8 +65,10 @@ export function uebersichtView(): View {
         </section>`;
       return;
     }
-    const leer = store.teile.filter((t) => t.bestand <= 0).sort((a, b) => a.bestand - b.bestand);
-    const da = store.teile.length - leer.length;
+    const leer = store.teile
+      .filter((teil) => teil.bestand <= 0)
+      .sort((links, rechts) => links.bestand - rechts.bestand);
+    const anzahlMitBestand = store.teile.length - leer.length;
 
     inhalt.innerHTML = `
       <div class="kacheln">
@@ -65,8 +79,8 @@ export function uebersichtView(): View {
         </a>
         <a href="#/lager" class="kachel kachel-gruen">
           <span class="kachel-label"><span class="punkt punkt-gruen"></span>Auf Lager</span>
-          <span class="kachel-zahl">${da}</span>
-          <span class="kachel-text">${da === 1 ? 'Teil ist' : 'Teile sind'} vorrätig</span>
+          <span class="kachel-zahl">${anzahlMitBestand}</span>
+          <span class="kachel-text">${anzahlMitBestand === 1 ? 'Teil ist' : 'Teile sind'} vorrätig</span>
         </a>
       </div>
       <section class="karte karte-liste">
@@ -74,14 +88,14 @@ export function uebersichtView(): View {
         ${
           leer.length === 0
             ? '<p class="karte-leer">Alles da – kein Teil ist leer.</p>'
-            : `<div class="scroll-x"><div class="liste">${teilZeilenKopfHtml()}${leer.map((t) => teilZeileHtml(t, { kategorieZeigen: true })).join('')}</div></div>`
+            : `<div class="scroll-x"><div class="liste">${teilZeilenKopfHtml()}${leer.map((teil) => teilZeileHtml(teil, { kategorieZeigen: true })).join('')}</div></div>`
         }
       </section>`;
   }
 
   return {
-    mount(r) {
-      root = r;
+    mount(wurzel) {
+      root = wurzel;
       root.innerHTML = `
         <div class="seiten-kopf">
           <h1>Übersicht</h1>
@@ -100,13 +114,13 @@ export function uebersichtView(): View {
         </section>
         <div id="uebersicht-inhalt" class="stapel-gross"></div>`;
 
-      const input = root.querySelector<HTMLInputElement>('#schnellsuche')!;
+      const input = element<HTMLInputElement>(root, '#schnellsuche');
       input.addEventListener('input', () => {
         suche = input.value;
         renderSuche();
       });
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
+      input.addEventListener('keydown', (ereignis) => {
+        if (ereignis.key === 'Escape') {
           input.value = '';
           suche = '';
           renderSuche();

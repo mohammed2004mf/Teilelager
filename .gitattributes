@@ -1,0 +1,4 @@
+# Einheitliche Zeilenenden (LF) im Repository und im Arbeitsverzeichnis, passend zum Formatierer
+* text=auto eol=lf
+*.png binary
+*.ico binary

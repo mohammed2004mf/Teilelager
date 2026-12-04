@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Coding-Standard (`docs/implementation/coding-standard.md`): Formatierung, Namen, Kommentare, TypeScript-Regeln und Code Smells nach dem Kapitel Implementierung der Vorlesung.
+- Linter und Formatierer Biome (`biome.json`) mit den Befehlen `npm run lint` und `npm run format`; `.gitattributes` für einheitliche Zeilenenden (LF).
+- Modulkommentare (Zweck, Autor, Erstellungsdatum) in allen Dateien unter `src/` und Doc-Kommentare (TSDoc) an allen exportierten Funktionen, Typen, Klassen und den Schnittstellen `Backend` und `View`.
+- Hilfsfunktion `element()` in `src/ui/dom.ts`: holt ein Element aus dem Seitenaufbau und meldet fehlende Elemente mit dem Selektor.
+
+### Geändert
+- Variablen nach den Vorlesungsfolien benannt (keine Einzelbuchstaben, keine verdeckten Namen); magische Zahlen durch benannte Konstanten mit Begründung ersetzt; Modulkommentare um die Zeile „Modul“ und alle Funktionen auf Modulebene um Doc-Kommentare ergänzt.
+- Abweichungen des Coding-Standards von den Folien (Zeilenlänge, Namen von Umwandlungsfunktionen, TSDoc, Werkzeug) in Abschnitt 7 des Standards festgehalten.
+- Gesamter Quellcode einheitlich formatiert; alle Befunde des Linters behoben, ohne Regeln abzuschalten (unter anderem Non-Null-Assertions durch `element()` bzw. Prüfungen ersetzt).
+
 ### Entfernt
 - Platzhalter `docs/change-request.md`: Laut Mitteilung des Dozenten vom 01.12.2026 gibt es keine Änderungsanforderungen; der Umgang damit ist nicht Teil der Bewertung.
 
