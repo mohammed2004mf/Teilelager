@@ -15,7 +15,7 @@
 export type Vorlage = 'standard' | 'oel' | 'filter' | 'reifen';
 
 /** Saison eines Reifens. */
-export type Saison = 'Sommer' | 'Winter' | 'Ganzjahr';
+export type Saison = 'Sommer' | 'Winter' | 'Ganzjahr' | 'Wld';
 
 /** Gruppe von Teilen, zum Beispiel „Motoröl“ oder „Reifen“. */
 export interface Kategorie {

@@ -62,7 +62,7 @@ Wie im Fachklassendiagramm sind Spalten mit Bezug zu einer Vorlage durch Trennli
 | `teile` | `bezeichnung` | `not null`, nicht leer; bleibt das Feld im Formular leer, bildet der Client den Namen (US-01) |
 | `teile` | `einheit` | `Stück` oder `Packung`, Standard `Stück` |
 | `teile` | `bestand` | ganze Zahl, Standard 0, **ohne** Untergrenze: ein negativer Bestand ist nach „Trotzdem verkaufen“ gewollt (US-11) |
-| `teile` | `saison` | leer oder `Sommer`, `Winter`, `Ganzjahr` |
+| `teile` | `saison` | leer oder `Sommer`, `Winter`, `Ganzjahr`, `Wld` |
 | `teile` | `zoll` | Freitext (zum Beispiel `16`, `R16C`, `ZR17`); ältere Datenbanken stellt das Schema von Zahl auf Text um |
 | `buchungen` | `art` | `zugang`, `verkauf`, `korrektur` oder `storno` |
 | `buchungen` | `menge` | Änderung des Bestands mit Vorzeichen: Verkauf negativ, Gegenbuchung positiv |
