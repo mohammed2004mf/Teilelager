@@ -75,6 +75,7 @@ enum Saison <<enumeration>> {
   Sommer
   Winter
   Ganzjahr
+  Wld
 }
 
 Kategorie "1" -- "0..*" Teil : ordnet ein ▼

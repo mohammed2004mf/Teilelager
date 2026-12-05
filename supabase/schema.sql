@@ -41,7 +41,7 @@ create table if not exists public.teile (
   hoehe          integer,
   zoll           text,          -- Freitext, z. B. 16, R16C, ZR17
   reifen_index   text,
-  saison         text check (saison is null or saison in ('Sommer', 'Winter', 'Ganzjahr')),
+  saison         text check (saison is null or saison in ('Sommer', 'Winter', 'Ganzjahr', 'Wld')),
   marke          text,
   dot            text,
   erstellt_am    timestamptz not null default now(),
@@ -62,6 +62,11 @@ begin
       using regexp_replace(zoll::text, '\.0$', '');
   end if;
 end $$;
+
+-- Bestehende Datenbanken: Saison "Wld" zulassen (Check-Constraint ersetzen).
+alter table public.teile drop constraint if exists teile_saison_check;
+alter table public.teile add constraint teile_saison_check
+  check (saison is null or saison in ('Sommer', 'Winter', 'Ganzjahr', 'Wld'));
 
 -- Buchungen: gespeichert werden nur Verkäufe (und deren Rückgängig). Zugänge/Korrekturen nicht.
 -- "menge" ist die Änderung des Bestands: Zugang +, Verkauf −, Korrektur ±, Storno = Gegenbuchung.
