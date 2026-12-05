@@ -97,7 +97,7 @@ function spezialHtml(vorlage: Vorlage, werte: Partial<Teil>): string {
         </div>
         <fieldset class="feldgruppe">
           <legend>Saison</legend>
-          <div class="chip-reihe">${radio('Sommer')}${radio('Winter')}${radio('Ganzjahr')}${radio('Wld')}</div>
+          <div class="chip-reihe">${radio('Sommer')}${radio('Winter')}${radio('Ganzjahr')}${radio('Wild')}</div>
         </fieldset>
       </section>`;
     }

@@ -5,7 +5,7 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
-- Reifen: vierte Saison-Option „Wld“ im Formular „Neues Teil“ und im Datenbankschema (Check-Constraint, Migration für bestehende Datenbanken).
+- Reifen: vierte Saison-Option „Wild“ im Formular „Neues Teil“ und im Datenbankschema (Check-Constraint, Migration für bestehende Datenbanken).
 - Testkonzept (`docs/testing/testkonzept.md`): Testprozess, Prioritäten, Teststufen, Testentwurf (Äquivalenzklassen, Grenzwerte, Kombinationsstrategien, Überdeckung, explorative Session), Werkzeuge und Abschlusskriterien nach den Folien zur Qualitätssicherung.
 - Coding-Standard (`docs/implementation/coding-standard.md`): Formatierung, Namen, Kommentare, TypeScript-Regeln und Code Smells nach dem Kapitel Implementierung der Vorlesung.
 - Linter und Formatierer Biome (`biome.json`) mit den Befehlen `npm run lint` und `npm run format`; `.gitattributes` für einheitliche Zeilenenden (LF).
