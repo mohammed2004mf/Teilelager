@@ -5,6 +5,7 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Unit- und Komponententests (`tests/unit/`, UT-01 bis UT-20) mit Vitest: Hilfsfunktionen, Demo-Backend, Datenstand und Buchungsablauf; Befehle `npm test` und `npm run test:coverage`.
 - Reifen: vierte Saison-Option „Wild“ im Formular „Neues Teil“ und im Datenbankschema (Check-Constraint, Migration für bestehende Datenbanken).
 - Testkonzept (`docs/testing/testkonzept.md`): Testprozess, Prioritäten, Teststufen, Testentwurf (Äquivalenzklassen, Grenzwerte, Kombinationsstrategien, Überdeckung, explorative Session), Werkzeuge und Abschlusskriterien nach den Folien zur Qualitätssicherung.
 - Coding-Standard (`docs/implementation/coding-standard.md`): Formatierung, Namen, Kommentare, TypeScript-Regeln und Code Smells nach dem Kapitel Implementierung der Vorlesung.
