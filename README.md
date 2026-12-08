@@ -98,9 +98,15 @@ Kategorien) und **Verkauf**.
 
 ## 5. Tests
 
-Automatisierte Tests sind noch nicht vorhanden (Status: in Arbeit). Sie entstehen im Ordner [`tests/`](tests/),
-das Testkonzept und die Testberichte in [`docs/testing/`](docs/testing/). Bis dahin prüft `npm run build`
-zumindest die Typen.
+| Befehl | Zweck |
+|---|---|
+| `npm test` | Alle automatisierten Tests ausführen |
+| `npm run test:coverage` | Tests mit Abdeckung der Kernlogik |
+
+Die Tests liegen im Ordner [`tests/`](tests/) und laufen nur im Demo-Modus: `.env`-Dateien werden nicht
+gelesen, die echten Daten bleiben unberührt. Das Vorgehen beschreibt das
+[Testkonzept](docs/testing/testkonzept.md). Vorhanden sind Unit- und Komponententests; Integrationstests
+und Testbericht folgen.
 
 ## 6. Projektstruktur und Dokumentation
 
