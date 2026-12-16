@@ -5,13 +5,18 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
-- Integrationstests (`tests/integration/seiten.test.ts`, IT-01 bis IT-04): Lagerliste, Bestand ändern und Verkauf mit Store, Buchungsablauf und Demo-Backend; die bekannten Fehler #41 und #42 sind als erwartete Fehlschläge festgehalten (`it.fails`).
+- Integrationstests (`tests/integration/seiten.test.ts`, IT-01 bis IT-05): Lagerliste, Bestand ändern und Verkauf mit Store, Buchungsablauf und Demo-Backend; der bekannte Fehler #41 ist als erwarteter Fehlschlag festgehalten (`it.fails`).
 - Testbericht (`docs/testing/testbericht.md`): Ergebnisse aller Teststufen, Abdeckung, gefundene Fehler #41 bis #44 und Lücken (Datenbank, explorative Session).
 - Vollständige Traceability-Matrix (`docs/traceability.md`): Pre-Traceability von Zielen und Quellen zu allen Anforderungen, Post-Traceability aller User Stories und NFR über Use Case, Qualitätsszenario, Architektur und Entwurf bis zu Code und Testfall mit Testurteil, Rückverfolgung jedes Moduls zu seinen Anforderungen, Abhängigkeiten zwischen Anforderungen sowie Abdeckung und Lücken.
 - IDs `Z-01` bis `Z-05` für die Ziele der Produktvision.
 - Akzeptanztests für alle User Stories (`docs/testing/akzeptanztests.md`, TC-05 bis TC-28) im Schema Gegeben–Wenn–Dann, mit Testbestand, Übersicht der Testurteile und Zuordnung jedes Akzeptanzkriteriums zu einem Testfall.
 - Durchführung aller Akzeptanztests im Demo-Modus am 16.12.2026: 25 von 28 bestanden; Teile gegen die Datenbank und die Installation als App offen.
 - Fehler-Issues #41 (gleichzeitiges Wegnehmen, TC-01), #42 (Menge 0 in der Schnellbuchung, TC-02), #43 (Filter zurücksetzen nur ohne Treffer, TC-20) und #44 (Listen auf dem Handy nur mit seitlichem Scrollen, TC-28).
+
+### Behoben
+- #42: Menge 0 oder negative Menge in der Schnellbuchung der Lagerliste bucht nichts mehr und zeigt einen Hinweis.
+- #43: In der Lagerliste gibt es bei aktivem Filter oder Suchtext den Knopf „Filter zurücksetzen“, auch wenn es Treffer gibt.
+- #44: Lagerliste und Übersicht zeigen die Teile auf schmalen Bildschirmen (bis 700 Pixel) als Karten; Bestand und Buchungsknöpfe sind ohne seitliches Scrollen erreichbar.
 
 ### Geändert
 - TC-01 bis TC-04 in das Schema Gegeben–Wenn–Dann überführt; Inhalt unverändert.

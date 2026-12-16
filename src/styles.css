@@ -380,6 +380,7 @@ select.input { padding: 0 10px; }
 .liste-rahmen { border: 1px solid var(--linie); border-radius: var(--radius); overflow: hidden; }
 
 /* ---------- Teil-Zeilen ---------- */
+.btn[hidden] { display: none; }
 .liste { min-width: 700px; }
 .liste.kat-liste-rahmen { min-width: 0; }
 .teil-zeile {
@@ -701,6 +702,18 @@ select.input { padding: 0 10px; }
   .karte-polster { padding: 18px 16px; }
   .subnav-link span { display: none; }
   .subnav-link[aria-current='page'] span { display: inline; }
+
+  /* Teilelisten als Karten: Name und Bestand oben, Lagerort und Buchungsknöpfe darunter, ohne seitliches Scrollen */
+  .liste { min-width: 0; }
+  .teil-zeile-kopf { display: none; }
+  .teil-zeile {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name bestand' 'ort buchen';
+    gap: 10px 12px; padding: 14px 16px;
+  }
+  .teil-zeile > .teil-name { grid-area: name; }
+  .teil-zeile > .bestand { grid-area: bestand; }
+  .teil-zeile > .teil-ort { grid-area: ort; }
+  .teil-zeile > .buchen { grid-area: buchen; justify-self: end; }
 
   /* Kategorien als Karten statt Tabelle */
   .kat-zeile-kopf { display: none; }
