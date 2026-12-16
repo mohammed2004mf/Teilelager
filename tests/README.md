@@ -11,4 +11,6 @@ Aufruf: `npm test` (mit Abdeckung: `npm run test:coverage`). Kennungen und Vorge
 | `unit/store.test.ts` | UT-16, UT-17 | Datenstand und Live-Aktualisierung | NFR-01 |
 | `unit/buchung.test.ts` | UT-18 bis UT-20 | Ablauf von Verkauf, Zugang und Storno (Rückfrage als Testdouble) | US-05, US-10 bis US-12 |
 
+| `integration/seiten.test.ts` | IT-01 bis IT-04 | Seiten Lagerliste, Bestand ändern und Verkauf mit Store, Buchungsablauf und Demo-Backend (über das DOM bedient); die bekannten Fehler #41 und #42 sind mit `it.fails` festgehalten | US-05, US-06, US-10 bis US-13, NFR-04, NFR-06 |
+
 `setup.ts` bricht ab, falls Zugangsdaten zu einer echten Datenbank geladen sind. `hilfen.ts` enthält die Testdaten.
