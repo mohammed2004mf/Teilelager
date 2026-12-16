@@ -22,6 +22,7 @@ export function lagerlisteView(): View {
   const reifen = { breite: null as number | null, hoehe: null as number | null, zoll: null as string | null };
 
   const reifenAktiv = () => reifen.breite !== null || reifen.hoehe !== null || reifen.zoll !== null;
+  const filterAktiv = () => suche.trim() !== '' || nurLeer || katFilter !== null || reifenAktiv();
 
   function gefiltert(): Teil[] {
     return store.teile.filter((teil) => {
@@ -59,6 +60,7 @@ export function lagerlisteView(): View {
   }
 
   function renderListe(): void {
+    element<HTMLElement>(root, '#filter-zuruecksetzen').hidden = !filterAktiv();
     const leer = store.teile.filter((teil) => teil.bestand <= 0).length;
     element<HTMLElement>(root, '#zaehler').innerHTML = `${store.teile.length} ${
       store.teile.length === 1 ? 'Teil' : 'Teile'
@@ -124,6 +126,7 @@ export function lagerlisteView(): View {
               <button type="button" data-leer="0" aria-pressed="${!nurLeer}">Alle Teile</button>
               <button type="button" data-leer="1" aria-pressed="${nurLeer}">Nur leere Teile</button>
             </div>
+            <button type="button" class="btn btn-klein" id="filter-zuruecksetzen" data-filter-zuruecksetzen hidden>Filter zurücksetzen</button>
           </div>
           <div class="reifen-filter" id="reifen-filter" hidden>
             <span class="grau">Reifengröße:</span>

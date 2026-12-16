@@ -8,7 +8,7 @@
  * und im Testbericht verzeichnet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { neuesLager } from '../hilfen';
+import { neuesLager, eingabe as teilEingabe } from '../hilfen';
 
 const frage = vi.fn<() => Promise<boolean>>();
 const toast = vi.fn();
@@ -109,16 +109,40 @@ describe('IT-01 Schnellbuchung in der Lagerliste (US-10, US-05, UC-01, UC-03)', 
     expect((await aktuell()).bestand).toBe(2);
   });
 
-  // TC-02, Issue #42: Bei Menge 0 wird ein Stück gebucht; erwartet wäre keine Buchung.
-  it.fails('Menge 0 bucht nichts (bekannter Fehler #42)', async () => {
+  // TC-02, Issue #42 (behoben): Menge 0 und negative Mengen buchen nichts und zeigen einen Hinweis.
+  it.each(['0', '-3'])('Menge %s bucht nichts und zeigt einen Hinweis (#42)', async (eingabe) => {
     const { lagerlisteView, mounten, store, id } = await aufbau();
     const wurzel = mounten(lagerlisteView());
     const mengenfeld = wurzel.querySelector<HTMLInputElement>('input.menge');
     if (!mengenfeld) throw new Error('Mengenfeld fehlt');
-    mengenfeld.value = '0';
+    mengenfeld.value = eingabe;
     klick(wurzel.querySelector('[data-buchen="verkauf"]'));
+    klick(wurzel.querySelector('[data-buchen="zugang"]'));
     await warten(NACHLAUF_MS);
     expect(store.teil(id)?.bestand).toBe(BESTAND);
+    expect(toast).toHaveBeenCalledWith('Bitte eine Menge größer als 0 eingeben.', { fehler: true });
+  });
+});
+
+describe('IT-05 Filter in der Lagerliste (US-08)', () => {
+  // TC-20, Issue #43 (behoben): „Filter zurücksetzen“ ist auch bei Treffern erreichbar.
+  it('Filter zurücksetzen erscheint bei aktivem Filter und stellt alle Teile wieder her (#43)', async () => {
+    const { lagerlisteView, mounten, backend, store } = await aufbau();
+    await backend.teilAnlegen(teilEingabe({ bezeichnung: 'Bremsbelag' }));
+    await store.laden();
+    const wurzel = mounten(lagerlisteView());
+    const knopf = wurzel.querySelector<HTMLElement>('#filter-zuruecksetzen');
+    expect(knopf?.hidden).toBe(true);
+    const suche = wurzel.querySelector<HTMLInputElement>('#lager-suche');
+    if (!suche) throw new Error('Suchfeld fehlt');
+    suche.value = 'Bremsbelag';
+    suche.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(knopf?.hidden).toBe(false);
+    expect(wurzel.querySelectorAll('[data-teil-id]')).toHaveLength(1);
+    klick(knopf);
+    expect(knopf?.hidden).toBe(true);
+    expect(suche.value).toBe('');
+    expect(wurzel.querySelectorAll('[data-teil-id]')).toHaveLength(2);
   });
 });
 

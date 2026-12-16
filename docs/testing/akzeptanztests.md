@@ -12,7 +12,7 @@ Die Akzeptanztests prüfen das Programm aus Sicht der Werkstatt. Jeder Testfall 
 - **Testorakel:** Das erwartete Ergebnis stammt aus den Akzeptanzkriterien, Use Cases und nichtfunktionalen Anforderungen, nie aus dem Code (Testkonzept, Abschnitt 2).
 - **Testurteil:** *Pass*, wenn das beobachtete Ergebnis dem erwarteten entspricht, sonst *Fail* (QS I, Folie 57). Jeder Fail wird als Issue erfasst. *Offen* heißt: noch nicht durchgeführt.
 
-**Ergebnis am 16.12.2026:** 25 von 28 Testfällen bestanden (Pass), 3 nicht bestanden (Fail: TC-02, TC-20, TC-28). TC-01, TC-03 und TC-04 zählen dabei mit ihrem Ergebnis im Demo-Modus; ihr Teil gegen die Datenbank ist offen. Die Installation als App (TC-28) ist offen.
+**Ergebnis am 16.12.2026:** Erster Durchlauf: 25 von 28 Testfällen bestanden, 3 nicht bestanden (Fail: TC-02, TC-20, TC-28). Nach der Behebung von #42, #43 und #44 am selben Tag und Retest: 28 von 28 im Demo-Modus bestanden. TC-01, TC-03 und TC-04 zählen dabei mit ihrem Ergebnis im Demo-Modus; ihr Teil gegen die Datenbank ist offen. Die Installation als App (TC-28) ist offen.
 - **Abdeckung:** Jede User Story hat mindestens einen Testfall; jedes Akzeptanzkriterium ist in mindestens einem Testfall geprüft (Abschnitt 3). Must-Stories werden zuerst durchgeführt.
 - **Umgebung:** *Demo* ist der Demo-Modus im Browser (`npm run dev`, Adresse mit `?demo`). Er setzt dieselben Buchungsregeln um wie die Datenbankfunktionen. *Datenbank* heißt: Der Fall braucht ein Supabase-Projekt für Tests, weil er Datenbankinhalte oder zwei Geräte prüft (Testkonzept, Abschnitt 6).
 - **Ergebnisse:** Durchführung, Datum und gefundene Fehler stehen zusätzlich im Testbericht (`testbericht.md`, #21).
@@ -35,7 +35,7 @@ Ein Testfall geht von diesem Bestand aus, wenn er nichts anderes nennt. Ändert 
 | Testfall | Titel | Anforderung | Priorität | Umgebung | Urteil |
 |---|---|---|---|---|---|
 | [TC-01](#tc-01) | Gleichzeitiges Wegnehmen | US-06, NFR-06 | Should, Must | Datenbank | Pass (Demo); Datenbank offen, #41 |
-| [TC-02](#tc-02) | Menge null | US-05, US-10, NFR-04 | Must | Demo | Fail, #42 |
+| [TC-02](#tc-02) | Menge null | US-05, US-10, NFR-04 | Must | Demo | Pass (Retest nach Korrektur #42) |
 | [TC-03](#tc-03) | Storno und zweiter Versuch | US-12 | Should | Demo, Datenbank | Pass (Demo); Datenbank offen |
 | [TC-04](#tc-04) | Storno nach Löschen | US-03, US-12 | Could, Should | Demo, Datenbank | Pass (Demo); Datenbank offen |
 | [TC-05](#tc-05) | Teil ohne Bezeichnung anlegen | US-01 | Must | Demo | Pass |
@@ -53,7 +53,7 @@ Ein Testfall geht von diesem Bestand aus, wenn er nichts anderes nennt. Ändert 
 | [TC-17](#tc-17) | Bestand nach dem Nachzählen setzen | US-06 | Should | Demo | Pass |
 | [TC-18](#tc-18) | Menge wegnehmen | US-06, NFR-04 | Should | Demo | Pass |
 | [TC-19](#tc-19) | Teile suchen | US-07 | Must | Demo | Pass |
-| [TC-20](#tc-20) | Lagerliste filtern | US-08 | Should | Demo | Fail, #43 |
+| [TC-20](#tc-20) | Lagerliste filtern | US-08 | Should | Demo | Pass (Retest nach Korrektur #43) |
 | [TC-21](#tc-21) | Leere Teile erkennen | US-09 | Should | Demo | Pass |
 | [TC-22](#tc-22) | Verkauf eintragen | US-10 | Must | Demo | Pass |
 | [TC-23](#tc-23) | Verkauf in der Lagerliste | US-10 | Must | Demo | Pass |
@@ -61,7 +61,7 @@ Ein Testfall geht von diesem Bestand aus, wenn er nichts anderes nennt. Ändert 
 | [TC-25](#tc-25) | Rückgängig abbrechen | US-12, NFR-04 | Should | Demo | Pass |
 | [TC-26](#tc-26) | Verkäufe auswerten | US-13 | Must | Demo | Pass |
 | [TC-27](#tc-27) | Darstellung wechseln | US-14 | Could | Demo | Pass |
-| [TC-28](#tc-28) | Bedienung auf dem Handy | US-15 | Should | Demo, Gerät | Fail, #44; Installation offen |
+| [TC-28](#tc-28) | Bedienung auf dem Handy | US-15 | Should | Demo, Gerät | Pass (Retest nach Korrektur #44); Installation offen |
 
 **Zuordnung der Akzeptanzkriterien.** Die Kriterien jeder Story sind in dieser Reihenfolge abgedeckt:
 
@@ -108,6 +108,8 @@ Diese vier Fälle entstanden mit dem Detailentwurf (`v0.3`). Sie sind für einen
 - **dann** bleiben nach jedem Versuch der Bestand 5 und die Anzahl aktiver Verkäufe unverändert, und eine Rückmeldung fordert zur Korrektur der Eingabe auf.
 
 **Durchführung 16.12.2026:** Verkaufsseite und „Bestand ändern“ (+ Hinzufügen, − Wegnehmen): Die Eingabe 0 wird von der Feldprüfung abgewiesen („Wert muss größer als oder gleich 1 sein“), Bestand und Verkäufe bleiben unverändert. Lagerliste: „−“ mit Menge 0 bucht einen Verkauf über 1 Stück (Bestand 5 → 4, ein Verkauf mehr), „+“ mit Menge 0 bucht einen Zugang über 1 Stück (4 → 5). Nebenbefund: Die Verkaufsseite zeigt bei Menge 0 „Der Lagerbestand sinkt dabei automatisch: 5 → 5“. **Urteil:** Fail (Lagerliste), erfasst als #42.
+
+**Retest 16.12.2026 nach Korrektur:** Menge 0 und negative Mengen in der Lagerliste buchen nichts und zeigen „Bitte eine Menge größer als 0 eingeben.“ (automatisiert: IT-01). **Urteil:** Pass.
 
 ### TC-03
 
@@ -314,6 +316,8 @@ Diese vier Fälle entstanden mit dem Detailentwurf (`v0.3`). Sie sind für einen
 
 **Durchführung 16.12.2026:** Kategorie-, Status- und Reifenfilter wirken wie erwartet (Zoll mit „16“ und „R16“). Bei einem Treffer gibt es keinen Knopf „Filter zurücksetzen“; er erscheint nur bei „Keine Teile gefunden“ und setzt dort alle Filter zurück. **Urteil:** Fail, erfasst als #43.
 
+**Retest 16.12.2026 nach Korrektur:** Sobald ein Filter oder ein Suchtext aktiv ist, erscheint neben „Nur leere Teile“ der Knopf „Filter zurücksetzen“; auch bei Treffern stellt ein Klick Suche, Status, Kategorie und Reifenfilter zurück, danach verschwindet der Knopf (automatisiert: IT-05; im Browser geprüft). **Urteil:** Pass.
+
 ### TC-21
 
 **Leere Teile erkennen** · US-09 · Umgebung: Demo
@@ -408,3 +412,5 @@ Diese vier Fälle entstanden mit dem Detailentwurf (`v0.3`). Sie sind für einen
 - **dann** bietet der Browser an, es als App zu installieren.
 
 **Durchführung 16.12.2026 (375 × 812 Pixel):** Verkauf, Bestand ändern, Kategorien und Neues Teil ohne seitliches Scrollen; Kategorien als Karten. In Lagerliste und Übersicht liegen Bestand, Mengenfeld und „−“/„+“ rechts außerhalb und sind nur durch seitliches Scrollen in der Liste erreichbar (NFR-05). Ein Manifest ist eingebunden; die Installation auf einem Handy ist nicht durchgeführt. **Urteil:** Fail, erfasst als #44; Installation offen.
+
+**Retest 16.12.2026 nach Korrektur (375 × 812 Pixel):** Lagerliste und Übersicht zeigen jede Zeile als Karte: Name und Bestand oben, Lagerort, Mengenfeld und „−“/„+“ darunter. Kein seitliches Scrollen (Seitenbreite 375, Liste 341 von 341 Pixel). Nicht geprüft: Breite 360 Pixel, echtes Gerät, Installation. **Urteil:** Pass für die Bedienung bei 375 Pixel; Installation offen.

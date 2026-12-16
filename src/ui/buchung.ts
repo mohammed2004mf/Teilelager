@@ -178,7 +178,11 @@ export function verbindeBuchen(root: HTMLElement): void {
     const teil = store.teil(Number(box.dataset.teilId));
     if (!teil) return;
     const input = box.querySelector<HTMLInputElement>('input.menge');
-    const menge = Math.max(1, ganzzahl(input?.value, 1));
+    const menge = ganzzahl(input?.value, 1);
+    if (menge < 1) {
+      toast('Bitte eine Menge größer als 0 eingeben.', { fehler: true });
+      return;
+    }
     btn.disabled = true;
     try {
       const buchung = btn.dataset.buchen === 'verkauf' ? await verkaufen(teil, menge) : await zugang(teil, menge);
