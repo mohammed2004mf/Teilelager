@@ -116,5 +116,5 @@ Die Live-Aktualisierung (Abschnitt 3) läuft wie in UC-01 und ist hier nicht noc
 ## 5 Erkenntnisse für den Entwurf
 
 - **Gemeinsamer Ablauf:** Beide Use Cases laufen über `:buchung`. Prüfung, Rückfrage, Fehlermeldung und Übernahme in den Datenstand stehen damit an einer Stelle (DRY). Der Zugang (UC-03) und die Knöpfe „−“ und „+“ in der Lagerliste nutzen denselben Ablauf.
-- **Konsistenz in der Datenbank:** Bei Verkauf und Storno liefert die Datenbank den verbindlichen Bestand. Für die separate Funktion „Wegnehmen“ berechnet der Client den Zielwert selbst (TC-01). Die Regeln (Menge > 0, Zeilensperre, höchstens einmal rückgängig) liegen in den Datenbankfunktionen und gelten damit für jedes Gerät.
+- **Konsistenz in der Datenbank:** Bei Verkauf und Storno liefert die Datenbank den verbindlichen Bestand. Auch die separate Funktion „Wegnehmen“ ändert den Bestand relativ in der Datenbank (`wegnehmen`, TC-01). Die Regeln (Menge > 0, Zeilensperre, höchstens einmal rückgängig) liegen in den Datenbankfunktionen und gelten damit für jedes Gerät.
 - **Direkter Zugriff der Seite:** `:VerkaufView` lädt die Verkäufe direkt über das Backend und nicht über `:Store`. Das ist die gelockerte Schichtung aus dem Klassendiagramm und wird in `entwurfsprinzipien.md` bewertet.

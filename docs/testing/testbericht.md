@@ -11,12 +11,12 @@ Der Testbericht fasst zusammen, was getestet wurde, mit welchem Ergebnis, welche
 
 | Teststufe | Testfälle | Durchgeführt | Bestanden | Nicht bestanden |
 |---|---|---|---|---|
-| Unit und Komponente (automatisiert) | UT-01 bis UT-20 (76 Tests) | 76 | 76 | 0 |
-| Integration (automatisiert) | IT-01 bis IT-05 (16 Tests) | 16 | 15 | 1 (bekannter Fehler #41, siehe Abschnitt 4) |
+| Unit und Komponente (automatisiert) | UT-01 bis UT-21 (81 Tests) | 81 | 81 | 0 |
+| Integration (automatisiert) | IT-01 bis IT-05 (16 Tests) | 16 | 16 | 0 |
 | Akzeptanz (manuell, Demo-Modus) | TC-01 bis TC-28 | 28 (3 davon nach Korrektur wiederholt) | 28 (erster Durchlauf: 25) | 0 (erster Durchlauf: TC-02, TC-20, TC-28) |
 
-- Alle automatisierten Tests laufen durch (`npm test`: 91 bestanden, 1 erwarteter Fehlschlag). Der erwartete Fehlschlag ist der bekannte Fehler #41, der mit `it.fails` markiert ist. Der Test schlägt an, sobald der Defekt behoben ist und die Markierung entfernt werden muss.
-- Insgesamt vier Fehler sind gefunden und als Issues erfasst: #41, #42, #43, #44. #42, #43 und #44 sind am 16.12.2026 behoben und nachgetestet; #41 ist offen.
+- Alle automatisierten Tests laufen durch (`npm test`: 98 von 98 bestanden).
+- Insgesamt vier Fehler sind gefunden und als Issues erfasst: #41, #42, #43, #44. Alle vier sind am 16.12.2026 behoben und nachgetestet. Bei #41 gilt das für das Demo-Backend und die Oberfläche; die neue SQL-Funktion `wegnehmen` ist nicht gegen eine Datenbank ausgeführt.
 - Nicht geprüft sind die SQL-Funktionen in Supabase, die Anbindung an die echte Datenbank, die Installation als App, eine Messung der Antwortzeiten und die explorative Session (Abschnitt 6).
 
 ## 2 Testumgebung
@@ -45,7 +45,7 @@ Die Integrationstests setzen die echten Seiten `lagerliste`, `zugang` und `verka
 | IT-01 | Schnellbuchung in der Lagerliste: Anzeige, Verkauf, Zugang mit Menge, Verkauf über den Bestand mit bestätigter und abgelehnter Rückfrage; Menge 0 und negative Menge buchen nichts und zeigen einen Hinweis (Regressionstest zu #42) | US-05, US-10, US-11, NFR-04; UC-01, UC-03 | 7 bestanden |
 | IT-02 | Seite „Bestand ändern“: Hinzufügen, Wegnehmen (nicht als Verkauf gezählt), Nachzählen; Bestand = Zugänge − Verkäufe | US-05, US-06; NFR-06; UC-03, UC-04 | 4 bestanden |
 | IT-03 | Verkauf auf der Verkaufsseite erscheint in der Auswertung; Rückgängig mit bestätigter und abgelehnter Rückfrage | US-10, US-12, US-13; UC-01, UC-02, UC-06 | 3 bestanden |
-| IT-04 | Gleichzeitiges Wegnehmen auf zwei Geräten verliert keine Buchung | NFR-06, US-06; Q-03 | **erwartet fehlgeschlagen**, Fehler #41 |
+| IT-04 | Gleichzeitiges Wegnehmen auf zwei Geräten verliert keine Buchung | NFR-06, US-06; Q-03 | bestanden (Regressionstest zu #41) |
 | IT-05 | Lagerliste: „Filter zurücksetzen“ erscheint bei aktivem Filter, stellt alle Teile wieder her und verschwindet wieder (Regressionstest zu #43) | US-08 | 1 bestanden |
 
 Die Stufe „Integration“ des Testkonzepts nennt zusätzlich die SQL-Funktionen in Supabase. Diese sind nicht getestet (Abschnitt 6).
@@ -58,12 +58,12 @@ Jede der 15 User Stories hat mindestens einen Testfall, jedes Akzeptanzkriterium
 
 | Issue | Titel | Gefunden in | Anforderung | Schwere | Status |
 |---|---|---|---|---|---|
-| [#41](https://github.com/mohammed2004mf/Teilelager/issues/41) | Gleichzeitiges Wegnehmen auf zwei Geräten verliert eine Buchung | TC-01, IT-04 | NFR-06 (Must), US-06 | hoch: Bestand weicht von der Summe der Buchungen ab | offen |
+| [#41](https://github.com/mohammed2004mf/Teilelager/issues/41) | Gleichzeitiges Wegnehmen auf zwei Geräten verliert eine Buchung | TC-01, IT-04 | NFR-06 (Must), US-06 | hoch: Bestand weicht von der Summe der Buchungen ab | behoben, Retest im Demo-Modus bestanden (TC-01, UT-21, IT-04); SQL-Teil gegen die Datenbank offen |
 | [#42](https://github.com/mohammed2004mf/Teilelager/issues/42) | Schnellbuchung in der Lagerliste bucht bei Menge 0 ein Stück | TC-02, IT-01 | US-05, US-10, NFR-04 | mittel: falsche Buchung nach Fehleingabe | behoben, Retest bestanden (TC-02, IT-01) |
 | [#43](https://github.com/mohammed2004mf/Teilelager/issues/43) | Lagerliste: Filter lassen sich nur ohne Treffer mit einem Klick zurücksetzen | TC-20 | US-08 | niedrig: Komfort | behoben, Retest bestanden (TC-20, IT-05) |
 | [#44](https://github.com/mohammed2004mf/Teilelager/issues/44) | Handy: Bestand und Buchungsknöpfe nur per seitlichem Scrollen erreichbar | TC-28 | US-15, NFR-05 | mittel: Hauptfunktion auf dem Handy umständlich | behoben, Retest bestanden (TC-28, bei 375 Pixel) |
 
-Die Schwere ist eine Einschätzung des Entwicklers nach den Prioritäten der betroffenen Anforderung. #41 ist durch einen erwarteten Fehlschlag belegt (`it.fails`): Wird der Fehler behoben, schlägt der Test an und die Markierung wird entfernt. #42 und #43 sind durch normale Regressionstests (IT-01, IT-05) abgesichert; #44 betrifft nur das Layout und ist manuell nachgetestet.
+Die Schwere ist eine Einschätzung des Entwicklers nach den Prioritäten der betroffenen Anforderung. #41, #42 und #43 sind durch Regressionstests (UT-21, IT-04, IT-01, IT-05) abgesichert. Bis zur Korrektur war #41 als erwarteter Fehlschlag (`it.fails`) festgehalten; #44 betrifft nur das Layout und ist manuell nachgetestet.
 
 ## 5 Testabdeckung
 
@@ -74,8 +74,8 @@ Gemessen mit `npm run test:coverage` (V8) über `util.ts`, `store.ts`, `backend.
 | `util.ts` | 100 % | 100 % | 100 % | 100 % |
 | `store.ts` | 100 % | 86,7 % | 100 % | 100 % |
 | `ui/buchung.ts` | 85,9 % | 67,2 % | 90,9 % | 91,7 % |
-| `backend.ts` | 73,3 % | 66,3 % | 60,6 % | 71,8 % |
-| **Gesamt** | **85,0 %** | **80,4 %** | **75,8 %** | **85,0 %** |
+| `backend.ts` | 73,9 % | 66,4 % | 60,3 % | 72,5 % |
+| **Gesamt** | **85,1 %** | **80,1 %** | **75,4 %** | **85,1 %** |
 
 `util.ts` taucht in der Ausgabe von Vitest nicht auf, weil Dateien mit vollständiger Abdeckung ausgeblendet sind; der Wert stammt aus der Auswertung der Unit-Tests.
 
@@ -92,7 +92,7 @@ Die Abdeckung beweist nicht die Fehlerfreiheit. Die Fehler #41 und #42 lagen in 
 
 | Lücke | Grund | Auswirkung |
 |---|---|---|
-| SQL-Funktionen `buchen`, `korrigieren`, `stornieren` und Zugriffsregeln (RLS) in Supabase | Kein Supabase-Projekt für Tests; die Zugangsdaten in `.env.local` verweisen auf die echten Daten, deshalb sperrt `tests/setup.ts` den Datenbankzugriff | NFR-06 und NFR-08 gegen die Datenbank ungeprüft; TC-01, TC-03, TC-04 nur im Demo-Modus durchgeführt |
+| SQL-Funktionen `buchen`, `korrigieren`, `wegnehmen` (neu, Korrektur #41), `stornieren` und Zugriffsregeln (RLS) in Supabase | Kein Supabase-Projekt für Tests; die Zugangsdaten in `.env.local` verweisen auf die echten Daten, deshalb sperrt `tests/setup.ts` den Datenbankzugriff | NFR-06 und NFR-08 gegen die Datenbank ungeprüft; TC-01, TC-03, TC-04 nur im Demo-Modus durchgeführt |
 | Live-Aktualisierung zwischen zwei Geräten gegen Supabase Realtime | wie oben; im Demo-Modus per `BroadcastChannel` geprüft (UT-16, UT-17) | NFR-01 teilweise |
 | Messung nach Qualitätsszenario Q-01 (20 Buchungen, ≤ 2 s) | Keine Messung durchgeführt | NFR-01 offen |
 | Installation als App und Nutzung auf einem echten Handy (TC-28, NFR-10) | Nur Emulation der Bildschirmgröße im Browserbereich | NFR-05 und NFR-10 teilweise |
@@ -105,12 +105,12 @@ Die Abdeckung beweist nicht die Fehlerfreiheit. Die Fehler #41 und #42 lagen in 
 Das Fertig-Kriterium des Testkonzepts (Abschnitt 7) ist **teilweise erfüllt**:
 
 - Erfüllt: Alle automatisierten Tests bestehen. Jede User Story hat mindestens einen Testfall. Jeder Fehlschlag ist als Issue erfasst und im Testbericht verlinkt. Lint und Typprüfung sind ohne Meldung.
-- Nicht erfüllt: Fehler #41 ist nicht behoben; ein Retest steht daher aus. Die Tests gegen die Datenbank und die explorative Session fehlen.
+- Nicht erfüllt: Die Tests gegen die Datenbank (darunter der SQL-Teil der Korrektur von #41) und die explorative Session fehlen.
 
-**Einschätzung des Risikos:** Für die Abgabe sind die bekannten Fehler dokumentiert und nachvollziehbar. Der wichtigste offene Punkt ist #41, weil er eine Must-Anforderung (NFR-06) verletzt. Er tritt auf, wenn zwei Geräte dasselbe Teil über „Wegnehmen“ ändern, bevor die Anzeige des jeweils anderen aktualisiert ist. Die Lösungsidee steht im Issue (relative Buchung statt absoluter Korrektur).
+**Einschätzung des Risikos:** Für die Abgabe sind die bekannten Fehler dokumentiert und nachvollziehbar. Der wichtigste offene Punkt ist die ungeprüfte SQL-Funktion `wegnehmen`, die #41 (NFR-06, Must) behebt. Sie ist wie `buchen` aufgebaut (ein `update … set bestand = bestand - menge`), aber nicht gegen Supabase ausgeführt. Bestehende Datenbanken brauchen dafür `supabase/schema.sql` einmal im SQL-Editor; ohne die Funktion schlägt „Wegnehmen“ im Betrieb mit einem Fehler fehl.
 
 ## 8 Abweichungen von den Folien und vom Testkonzept
 
 - **Integrationstests über das DOM:** Das Testkonzept schließt eine Browser-Automatisierung aus. Die Integrationstests nutzen kein Browser-Werkzeug, sondern eine DOM-Simulation (`happy-dom`) im selben Testlauf. Das ist kein Oberflächentest im Sinne der Browser-Automatisierung; Layout und Darstellung sind damit nicht geprüft.
-- **Bekannte Fehler als erwartete Fehlschläge:** Die Folien beschreiben keine Markierung wie `it.fails`. Sie ist eine Festlegung des Projekts: Bekannte Fehler bleiben als Test im Regressionslauf (QS I, Folie 60), ohne den Lauf rot zu färben, und werden sichtbar, sobald sie behoben sind.
+- **Bekannte Fehler als erwartete Fehlschläge:** Die Folien beschreiben keine Markierung wie `it.fails`. Das Projekt nutzte sie, solange #41 offen war: Der Fehler blieb als Test im Regressionslauf (QS I, Folie 60), ohne den Lauf rot zu färben. Nach der Korrektur ist daraus ein normaler Test geworden.
 - **Explorative Session:** Im Testkonzept vorgesehen, aber nicht durchgeführt (Abschnitt 6).

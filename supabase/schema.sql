@@ -234,6 +234,51 @@ begin
 end;
 $$;
 
+-- Menge wegnehmen (ohne Verkauf, zum Beispiel Schwund oder Eigenverbrauch).
+-- Relative Änderung in einem Schritt: gleichzeitiges Wegnehmen von zwei Geräten
+-- geht nicht verloren (Fehler #41). p_menge ist positiv, der Bestand darf ins Minus gehen.
+create or replace function public.wegnehmen(p_teil_id bigint, p_menge integer, p_notiz text default null)
+returns public.buchungen
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_teil   public.teile;
+  v_kat    text;
+  v_row    public.buchungen;
+begin
+  if p_menge is null or p_menge <= 0 then
+    raise exception 'Die Menge muss größer als 0 sein';
+  end if;
+
+  update public.teile
+     set bestand = bestand - p_menge
+   where id = p_teil_id
+  returning * into v_teil;
+
+  if not found then
+    raise exception 'Teil nicht gefunden';
+  end if;
+
+  select name into v_kat from public.kategorien where id = v_teil.kategorie_id;
+
+  -- Wie bei Korrekturen: kein Verlauf, nur den neuen Bestand zurückmelden
+  v_row.teil_id := v_teil.id;
+  v_row.teil_bezeichnung := v_teil.bezeichnung;
+  v_row.kategorie_name := v_kat;
+  v_row.art := 'korrektur';
+  v_row.menge := -p_menge;
+  v_row.bestand_nachher := v_teil.bestand;
+  v_row.person := 'Werkstatt';
+  v_row.notiz := coalesce(p_notiz, 'Weggenommen');
+  v_row.storniert := false;
+  v_row.erstellt_am := now();
+
+  return v_row;
+end;
+$$;
+
 -- Buchung rückgängig machen (legt eine Gegenbuchung an, löscht nichts)
 create or replace function public.stornieren(p_buchung_id bigint)
 returns public.buchungen
@@ -288,6 +333,7 @@ alter table public.buchungen  enable row level security;
 -- Jeder, der die Adresse der Webseite kennt, kann lesen und buchen.
 revoke all on function public.buchen(bigint, text, integer, text) from public;
 revoke all on function public.korrigieren(bigint, integer, text) from public;
+revoke all on function public.wegnehmen(bigint, integer, text) from public;
 revoke all on function public.stornieren(bigint) from public;
 revoke all on function public.person_name() from public;
 
@@ -310,6 +356,7 @@ grant select on public.buchungen to anon, authenticated;
 
 grant execute on function public.buchen(bigint, text, integer, text) to anon, authenticated;
 grant execute on function public.korrigieren(bigint, integer, text) to anon, authenticated;
+grant execute on function public.wegnehmen(bigint, integer, text) to anon, authenticated;
 grant execute on function public.stornieren(bigint) to anon, authenticated;
 grant execute on function public.person_name() to anon, authenticated;
 

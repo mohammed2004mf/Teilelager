@@ -265,8 +265,8 @@ describe('IT-03 Verkauf erfassen, auswerten und rückgängig machen (US-10, US-1
 });
 
 describe('IT-04 Zwei Geräte (NFR-06, Q-03)', () => {
-  // TC-01, Issue #41: „Wegnehmen“ schreibt einen absoluten Wert; die zweite Buchung überschreibt die erste.
-  it.fails('gleichzeitiges Wegnehmen auf zwei Geräten verliert keine Buchung (bekannter Fehler #41)', async () => {
+  // TC-01, Issue #41 (behoben): Wegnehmen ist eine relative Änderung; beide Geräte werden gezählt.
+  it('gleichzeitiges Wegnehmen auf zwei Geräten verliert keine Buchung (#41)', async () => {
     const { zugangView, mounten, id, aktuell } = await aufbau();
     const geraetA = mounten(zugangView(id));
     const geraetB = mounten(zugangView(id));
