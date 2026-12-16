@@ -5,6 +5,7 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Reflexion (`docs/reflexion.md`).
 - Integrationstests (`tests/integration/seiten.test.ts`, IT-01 bis IT-05): Lagerliste, Bestand ändern und Verkauf mit Store, Buchungsablauf und Demo-Backend; gleichzeitiges Wegnehmen (#41) ist als Regressionstest abgesichert.
 - Testbericht (`docs/testing/testbericht.md`): Ergebnisse aller Teststufen, Abdeckung, gefundene Fehler #41 bis #44 und Lücken (Datenbank, explorative Session).
 - Vollständige Traceability-Matrix (`docs/traceability.md`): Pre-Traceability von Zielen und Quellen zu allen Anforderungen, Post-Traceability aller User Stories und NFR über Use Case, Qualitätsszenario, Architektur und Entwurf bis zu Code und Testfall mit Testurteil, Rückverfolgung jedes Moduls zu seinen Anforderungen, Abhängigkeiten zwischen Anforderungen sowie Abdeckung und Lücken.
