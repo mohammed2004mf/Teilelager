@@ -105,8 +105,8 @@ Kategorien) und **Verkauf**.
 
 Die Tests liegen im Ordner [`tests/`](tests/) und laufen nur im Demo-Modus: `.env`-Dateien werden nicht
 gelesen, die echten Daten bleiben unberührt. Das Vorgehen beschreibt das
-[Testkonzept](docs/testing/testkonzept.md). Vorhanden sind Unit- und Komponententests; Integrationstests
-und Testbericht folgen.
+[Testkonzept](docs/testing/testkonzept.md). Vorhanden sind Unit- und Komponententests, Integrationstests der
+Seiten mit dem Demo-Backend und der [Testbericht](docs/testing/testbericht.md).
 
 ## 6. Projektstruktur und Dokumentation
 

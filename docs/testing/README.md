@@ -2,7 +2,7 @@
 
 Ordner für die Testdokumentation des Teilelager-Programms. Die automatisierten Tests selbst liegen in `../../tests/`.
 
-Das [Testkonzept](testkonzept.md) legt Strategie, Teststufen und Werkzeuge fest. Die [Akzeptanztests](akzeptanztests.md) TC-01 bis TC-28 decken alle User Stories ab. Der abschließende Testbericht steht aus.
+Das [Testkonzept](testkonzept.md) legt Strategie, Teststufen und Werkzeuge fest. Die [Akzeptanztests](akzeptanztests.md) TC-01 bis TC-28 decken alle User Stories ab. Der [Testbericht](testbericht.md) fasst Durchführung, Ergebnisse, Fehler und Lücken zusammen.
 
 | Datei | Inhalt |
 |---|---|

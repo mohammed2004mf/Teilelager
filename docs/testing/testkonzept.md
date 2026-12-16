@@ -47,13 +47,13 @@ Die fünf Teststufen der QS I, Folie 55 werden wie folgt angewendet. Nicht jede 
 |---|---|---|---|---|
 | Unit | einzelne Funktionen: `util.ts` (zum Beispiel `status`, `zahl`, `reifenGroesse`, `passtZuSuche`, `ganzzahl`, `fehlerText`) | Anforderungen und Kommentare der Funktionen | Vitest, automatisiert | #18 |
 | Komponente | Module mit Zustand: `Store` mit dem Demo-Backend (Buchen, Korrigieren, Stornieren, Live-Meldungen bündeln) | Regeln der Buchungsfunktionen, Use Cases UC-01 bis UC-04 | Vitest, automatisiert | #18 |
-| Integration | Zusammenspiel `ui/buchung.ts` → `Store` → `Backend`; Datenbankfunktionen `buchen`, `korrigieren`, `stornieren` in Supabase | Use-Case-Abläufe, Schema | Vitest (Demo-Backend); SQL gegen Testdatenbank, siehe Abschnitt 6 | #19 |
+| Integration | Zusammenspiel `ui/buchung.ts` → `Store` → `Backend`; Datenbankfunktionen `buchen`, `korrigieren`, `stornieren` in Supabase | Use-Case-Abläufe, Schema | Vitest (Demo-Backend, Seiten über das DOM bedient: `happy-dom`); SQL gegen Testdatenbank, siehe Abschnitt 6 | #19 |
 | System | Programm im Browser im Demo-Modus und gegen Supabase: Bedienung über die Oberfläche | Akzeptanzkriterien, NFR | manuell, ergänzt durch explorative Session | #20 |
 | Abnahme | Szenarien aus Sicht der Werkstatt (Verkauf eintragen, Lieferung buchen, Verkauf rückgängig machen) | User Stories und Use Cases | manuell, Beschreibung in `akzeptanztests.md` | #20 |
 
 Die Folien trennen Systemtest und Abnahmetest danach, wer das Szenario definiert und wie es formuliert ist (QS I, Folie 59). Im Projekt formuliert der Entwickler die Szenarien aus den Akzeptanzkriterien der User Stories; sie können im Given-When-Then-Schema beschrieben werden. Eine Durchführung durch den Auftraggeber selbst ist nicht Teil dieses Konzepts.
 
-**Nicht automatisiert** werden die Oberflächentests (Browser-Automatisierung): Der Aufwand stünde in keinem Verhältnis zum Nutzen bei einer Anwendung mit einem Nutzer. Die Oberfläche wird manuell geprüft.
+**Nicht automatisiert** werden die Oberflächentests mit einem Browser (Browser-Automatisierung). Die Integrationstests (IT-xx) bedienen die Seiten dagegen über das DOM in `happy-dom`, ohne Browser und ohne Prüfung von Layout: Der Aufwand stünde in keinem Verhältnis zum Nutzen bei einer Anwendung mit einem Nutzer. Die Oberfläche wird manuell geprüft.
 
 ## 5 Testentwurf
 
@@ -120,7 +120,7 @@ Zusätzlich gibt es eine explorative Session von 60 bis 90 Minuten (QS II, Folie
 | Statische Analyse | Biome und TypeScript (`npm run lint`, `npx tsc --noEmit`) | Siehe `docs/implementation/coding-standard.md`. Warnungen werden bewertet, nicht blind behoben (QS I, Folie 45). |
 | Statische Prüfung von Hand | Informelles Review jedes Pull Requests | QS I, Folien 18 bis 23. |
 
-Offen und vor #19 zu klären: Es gibt noch kein Supabase-Projekt für Tests. Ohne ein solches bleiben die Datenbankfunktionen ungetestet; das wäre dann im Testbericht als Lücke zu nennen.
+Bisher gibt es kein Supabase-Projekt für Tests. Die Datenbankfunktionen bleiben deshalb ungetestet; der Testbericht (Abschnitt 6) nennt dies als Lücke.
 
 ## 7 Abschluss und Fehlerbehandlung
 
