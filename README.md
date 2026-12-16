@@ -128,6 +128,8 @@ supabase/schema.sql   Datenbank: Tabellen, Buchungsfunktionen, Zugriffsrechte
 biome.json            Regeln für Linter und Formatierer (Biome)
 ```
 
+Eine `docs/change-request.md` gibt es nicht: Laut Mitteilung des Dozenten vom 01.12.2026 gibt es keine Änderungsanforderung.
+
 **Aufbau des Quellcodes (`src/`)**
 
 ```
