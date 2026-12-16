@@ -2,6 +2,16 @@
 
 Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ein Release (Tag): `v0.1`, `v0.2`, `v0.3`, `v0.9`, `v1.0`.
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+- Akzeptanztests für alle User Stories (`docs/testing/akzeptanztests.md`, TC-05 bis TC-28) im Schema Gegeben–Wenn–Dann, mit Testbestand, Übersicht der Testurteile und Zuordnung jedes Akzeptanzkriteriums zu einem Testfall.
+- Durchführung aller Akzeptanztests im Demo-Modus am 16.12.2026: 25 von 28 bestanden; Teile gegen die Datenbank und die Installation als App offen.
+- Fehler-Issues #41 (gleichzeitiges Wegnehmen, TC-01), #42 (Menge 0 in der Schnellbuchung, TC-02), #43 (Filter zurücksetzen nur ohne Treffer, TC-20) und #44 (Listen auf dem Handy nur mit seitlichem Scrollen, TC-28).
+
+### Geändert
+- TC-01 bis TC-04 in das Schema Gegeben–Wenn–Dann überführt; Inhalt unverändert.
+
 ## [0.9] – 2026-12-16 – Implementierung und Tests
 
 ### Hinzugefügt
