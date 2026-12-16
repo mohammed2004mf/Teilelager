@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ein Release (Tag): `v0.1`, `v0.2`, `v0.3`, `v0.9`, `v1.0`.
 
-## [Unveröffentlicht]
+## [0.9] – 2026-12-16 – Implementierung und Tests
 
 ### Hinzugefügt
 - Unit- und Komponententests (`tests/unit/`, UT-01 bis UT-20) mit Vitest: Hilfsfunktionen, Demo-Backend, Datenstand und Buchungsablauf; Befehle `npm test` und `npm run test:coverage`.
