@@ -127,7 +127,7 @@ Bisher gibt es kein Supabase-Projekt für Tests. Die Datenbankfunktionen bleiben
 - **Vor jedem Pull Request** laufen `npm run lint`, `npx tsc --noEmit` und `npm test`. Alle Tests müssen bestehen (Regressionstest, QS I, Folie 60). Eine automatische Ausführung (CI) ist nicht eingerichtet.
 - **Fertig** sind die Tests, wenn alle Must-Anforderungen durch Testfälle abgedeckt sind, alle Tests bestanden haben und jeder Fail als Issue erfasst ist oder durch eine Korrektur samt Retest erledigt wurde.
 - **Fehler** erhalten ein Issue mit Eingabe, erwartetem und tatsächlichem Ergebnis. Der Testbericht verlinkt sie.
-- **Bekannter Defekt:** TC-01 (gleichzeitiges Wegnehmen) ist im Demo-Backend beobachtet. Er wird im Testbericht als bekannter Defekt geführt, bis er behoben oder bewusst akzeptiert ist.
+- **Bekannter Defekt:** TC-01 (gleichzeitiges Wegnehmen, #41) wurde im Demo-Backend beobachtet und am 16.12.2026 behoben; der Testbericht führt ihn als behoben, der Teil gegen die Datenbank bleibt offen.
 
 ## 8 Rückverfolgbarkeit
 

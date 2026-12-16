@@ -50,6 +50,39 @@ describe('UT-12 Bestand korrigieren (US-06)', () => {
   });
 });
 
+describe('UT-21 Menge wegnehmen (US-06, NFR-06)', () => {
+  it('verringert den Bestand relativ und zählt nicht als Verkauf', async () => {
+    const { backend, id, aktuell } = await neuesLager(10);
+    const weggenommen = await backend.wegnehmen(id, 3);
+    expect(weggenommen).toMatchObject({ art: 'korrektur', menge: -3, bestand_nachher: 7, notiz: 'Weggenommen' });
+    expect((await aktuell()).bestand).toBe(7);
+    expect(await backend.buchungen({})).toHaveLength(0);
+  });
+
+  it('verliert bei gleichzeitigem Wegnehmen keine Menge (Fehler #41)', async () => {
+    const { backend, id, aktuell } = await neuesLager(10);
+    await Promise.all([backend.wegnehmen(id, 1), backend.wegnehmen(id, 1)]);
+    expect((await aktuell()).bestand).toBe(8);
+  });
+
+  it('lässt den Bestand ins Minus gehen', async () => {
+    const { backend, id, aktuell } = await neuesLager(2);
+    await backend.wegnehmen(id, 5);
+    expect((await aktuell()).bestand).toBe(-3);
+  });
+
+  it.each([0, -1])('weist die Menge %i ab', async (menge) => {
+    const { backend, id, aktuell } = await neuesLager(5);
+    await expect(backend.wegnehmen(id, menge)).rejects.toThrow('Die Menge muss größer als 0 sein');
+    expect((await aktuell()).bestand).toBe(5);
+  });
+
+  it('meldet ein unbekanntes Teil', async () => {
+    const { backend } = await neuesLager(5);
+    await expect(backend.wegnehmen(9999, 1)).rejects.toThrow('Teil nicht gefunden');
+  });
+});
+
 describe('UT-13 Verkauf rückgängig machen (US-12)', () => {
   it('stellt den Bestand wieder her und kennzeichnet den Verkauf', async () => {
     const { backend, id, aktuell } = await neuesLager(10);

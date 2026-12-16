@@ -121,6 +121,17 @@ export interface Backend {
    */
   korrigieren(teilId: number, neuerBestand: number, notiz?: string): Promise<Buchung | null>;
   /**
+   * Nimmt eine Menge weg, ohne sie als Verkauf zu zählen (Schwund, Eigenverbrauch).
+   *
+   * Die Änderung ist relativ und läuft in der Datenbank in einem Schritt. Dadurch geht
+   * gleichzeitiges Wegnehmen von zwei Geräten nicht verloren (Fehler #41, NFR-06).
+   * Der Bestand darf ins Minus gehen. Es wird kein Verlauf gespeichert.
+   * @param menge Positive Stückzahl.
+   * @returns Die Änderung mit dem neuen Bestand in `bestand_nachher`.
+   * @throws Fehler bei Menge ≤ 0 oder unbekanntem Teil.
+   */
+  wegnehmen(teilId: number, menge: number, notiz?: string): Promise<Buchung>;
+  /**
    * Macht einen Verkauf rückgängig, ohne ihn zu löschen.
    *
    * Die Datenbank kennzeichnet den Verkauf als storniert, legt eine
@@ -225,6 +236,11 @@ const supabaseBackend: Backend = {
       await supabase.rpc('korrigieren', { p_teil_id: teilId, p_neuer_bestand: neuerBestand, p_notiz: notiz ?? null }),
     ) as Buchung | null;
     return buchung?.teil_id ? buchung : null;
+  },
+  async wegnehmen(teilId, menge, notiz) {
+    return pruefe(
+      await supabase.rpc('wegnehmen', { p_teil_id: teilId, p_menge: menge, p_notiz: notiz ?? null }),
+    ) as Buchung;
   },
   async stornieren(buchungId) {
     return pruefe(await supabase.rpc('stornieren', { p_buchung_id: buchungId })) as Buchung;
@@ -470,6 +486,15 @@ function createDemoBackend(): Backend {
       const dlt = neuerBestand - teil.bestand;
       teil.bestand = neuerBestand;
       const buchung = neueBuchung(teil, 'korrektur', dlt, notiz ?? 'Korrektur');
+      speichern('buchungen');
+      return kopie(buchung);
+    },
+    async wegnehmen(teilId, menge, notiz) {
+      await warte();
+      if (menge <= 0) throw new Error('Die Menge muss größer als 0 sein');
+      const teil = teilOder(teilId);
+      teil.bestand -= menge;
+      const buchung = neueBuchung(teil, 'korrektur', -menge, notiz ?? 'Weggenommen');
       speichern('buchungen');
       return kopie(buchung);
     },

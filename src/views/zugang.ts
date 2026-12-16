@@ -4,8 +4,9 @@
  * Seite „Bestand ändern“: Teil suchen und den Bestand erhöhen (Lieferung),
  * verringern (Wegnehmen) oder nach dem Nachzählen setzen.
  *
- * Wegnehmen und Nachzählen laufen über `backend.korrigieren` mit einem
- * absoluten Zielwert (siehe TC-01 in `docs/testing/akzeptanztests.md`).
+ * Wegnehmen läuft als relative Änderung über `backend.wegnehmen`, damit gleichzeitiges
+ * Wegnehmen auf zwei Geräten nichts verliert (TC-01, Fehler #41). Nachzählen setzt über
+ * `backend.korrigieren` bewusst einen absoluten Zielwert.
  *
  * Autor: Mohammed
  * Erstellt: 26.10.2026
@@ -187,8 +188,7 @@ export function zugangView(startId: number | null): View {
                 });
                 if (!weiter) return;
               }
-              const buchung = await backend.korrigieren(teil.id, teil.bestand - menge, 'Weggenommen');
-              if (buchung) store.uebernehmeBuchung(buchung);
+              store.uebernehmeBuchung(await backend.wegnehmen(teil.id, menge, 'Weggenommen'));
               istBestaetigt = true;
             } else {
               istBestaetigt = !!(await zugang(teil, menge));

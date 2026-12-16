@@ -34,7 +34,7 @@ Ein Testfall geht von diesem Bestand aus, wenn er nichts anderes nennt. Ändert 
 
 | Testfall | Titel | Anforderung | Priorität | Umgebung | Urteil |
 |---|---|---|---|---|---|
-| [TC-01](#tc-01) | Gleichzeitiges Wegnehmen | US-06, NFR-06 | Should, Must | Datenbank | Pass (Demo); Datenbank offen, #41 |
+| [TC-01](#tc-01) | Gleichzeitiges Wegnehmen | US-06, NFR-06 | Should, Must | Datenbank | Pass (Demo, nach Korrektur #41); Datenbank offen |
 | [TC-02](#tc-02) | Menge null | US-05, US-10, NFR-04 | Must | Demo | Pass (Retest nach Korrektur #42) |
 | [TC-03](#tc-03) | Storno und zweiter Versuch | US-12 | Should | Demo, Datenbank | Pass (Demo); Datenbank offen |
 | [TC-04](#tc-04) | Storno nach Löschen | US-03, US-12 | Could, Should | Demo, Datenbank | Pass (Demo); Datenbank offen |
@@ -95,9 +95,11 @@ Diese vier Fälle entstanden mit dem Detailentwurf (`v0.3`). Sie sind für einen
 - **Wenn** auf beiden Geräten je 1 Stück weggenommen wird, bevor die Anzeige des anderen Geräts aktualisiert ist,
 - **dann** zeigen nach dem Neuladen beide Geräte 8.
 
-**Beobachtung:** Der Backend-Versuch im Demo-Modus mit zwei aus demselben Ausgangsbestand berechneten Zielwerten ergab 9. Im SQL-Pfad nimmt die Korrekturfunktion ebenfalls einen absoluten Zielwert entgegen (#41).
+**Beobachtung:** Der Backend-Versuch im Demo-Modus mit zwei aus demselben Ausgangsbestand berechneten Zielwerten ergab 9. Im SQL-Pfad nahm die Korrekturfunktion ebenfalls einen absoluten Zielwert entgegen (#41, inzwischen durch die Funktion `wegnehmen` ersetzt).
 
-**Durchführung 16.12.2026 (Demo, Oberfläche):** Zwei Browser-Tabs als zwei Geräte, beide zeigten 10. In beiden je 1 Stück weggenommen, ohne neu zu laden. Endbestand 8. Der zweite Tab hatte den neuen Stand schon im Datenstand, obwohl die Anzeige noch 10 zeigte; eine echte Überschneidung ließ sich so nicht herstellen. **Urteil:** Pass im Demo-Modus über die Oberfläche; gegen die Datenbank offen. #41 bleibt offen, weil die Ursache im Code besteht.
+**Durchführung 16.12.2026 (Demo, Oberfläche):** Zwei Browser-Tabs als zwei Geräte, beide zeigten 10. In beiden je 1 Stück weggenommen, ohne neu zu laden. Endbestand 8. Der zweite Tab hatte den neuen Stand schon im Datenstand, obwohl die Anzeige noch 10 zeigte; eine echte Überschneidung ließ sich so nicht herstellen. **Urteil:** Pass im Demo-Modus über die Oberfläche; gegen die Datenbank offen. #41 blieb zunächst offen, weil die Ursache im Code bestand.
+
+**Retest 16.12.2026 nach Korrektur:** „Wegnehmen“ ist eine relative Änderung (`backend.wegnehmen`). Zwei gleichzeitige Entnahmen von je 1 Stück aus Bestand 10 ergeben 8 (automatisiert: UT-21, IT-04). Der SQL-Teil (`wegnehmen` in `supabase/schema.sql`) ist nicht gegen eine Datenbank ausgeführt. **Urteil:** Pass im Demo-Modus; gegen die Datenbank offen.
 
 ### TC-02
 
