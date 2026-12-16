@@ -5,6 +5,8 @@ Alle wesentlichen Änderungen am Teilelager-Programm. Pro Meilenstein gibt es ei
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Vollständige Traceability-Matrix (`docs/traceability.md`): Pre-Traceability von Zielen und Quellen zu allen Anforderungen, Post-Traceability aller User Stories und NFR über Use Case, Qualitätsszenario, Architektur und Entwurf bis zu Code und Testfall mit Testurteil, Rückverfolgung jedes Moduls zu seinen Anforderungen, Abhängigkeiten zwischen Anforderungen sowie Abdeckung und Lücken.
+- IDs `Z-01` bis `Z-05` für die Ziele der Produktvision.
 - Akzeptanztests für alle User Stories (`docs/testing/akzeptanztests.md`, TC-05 bis TC-28) im Schema Gegeben–Wenn–Dann, mit Testbestand, Übersicht der Testurteile und Zuordnung jedes Akzeptanzkriteriums zu einem Testfall.
 - Durchführung aller Akzeptanztests im Demo-Modus am 16.12.2026: 25 von 28 bestanden; Teile gegen die Datenbank und die Installation als App offen.
 - Fehler-Issues #41 (gleichzeitiges Wegnehmen, TC-01), #42 (Menge 0 in der Schnellbuchung, TC-02), #43 (Filter zurücksetzen nur ohne Treffer, TC-20) und #44 (Listen auf dem Handy nur mit seitlichem Scrollen, TC-28).

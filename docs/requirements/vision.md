@@ -21,8 +21,10 @@ Mit Teilelager dokumentiert die Werkstatt ihre Teile und Bestände an einem Ort,
 
 ## Ziele
 
-- Alle Teile (zum Beispiel Öle, Filter und Reifen) sind an einer zentralen Stelle erfasst und auffindbar.
-- Der aktuelle Bestand ist jederzeit einsehbar.
-- Lieferungen und Verkäufe lassen sich schnell eintragen; Fehler können rückgängig gemacht werden.
-- Der Inhaber kann nachvollziehen, welche Verkäufe in einem Zeitraum stattgefunden haben.
-- Das Programm läuft als Webanwendung im Browser und braucht keine Installation beim Nutzer.
+Die Ziele haben IDs, damit die Traceability-Matrix (`docs/traceability.md`) jede Anforderung auf ein Ziel zurückführen kann.
+
+- **Z-01:** Alle Teile (zum Beispiel Öle, Filter und Reifen) sind an einer zentralen Stelle erfasst und auffindbar.
+- **Z-02:** Der aktuelle Bestand ist jederzeit einsehbar.
+- **Z-03:** Lieferungen und Verkäufe lassen sich schnell eintragen; Fehler können rückgängig gemacht werden.
+- **Z-04:** Der Inhaber kann nachvollziehen, welche Verkäufe in einem Zeitraum stattgefunden haben.
+- **Z-05:** Das Programm läuft als Webanwendung im Browser und braucht keine Installation beim Nutzer.
